@@ -203,8 +203,8 @@
       "sha256": "ca6e3a8c9c8df7d86d1741f940d795665e86c8ef9c1d777c3ccdbe9d2f70074c"
     },
     "tests/test_entry_submission_once.py": {
-      "bytes": 8205,
-      "sha256": "879fe595c20390258b22929c409947050ddab4efb558229eca0303ee1f799dce"
+      "bytes": 8295,
+      "sha256": "c7b348dc1af9fee28db6c2e258215a7ae72dc01a422cb36935ced703331f41a5"
     },
     "tests/test_exact_commissions.py": {
       "bytes": 12271,
@@ -239,8 +239,8 @@
       "sha256": "2d6d5819571f07985ef4265f9b713646b1697e8bb18a59901b4cd6d8d5bf1849"
     },
     "tests/test_market_recovery_safety.py": {
-      "bytes": 14054,
-      "sha256": "6b11241c0613db15f5c08afa1b9a9ed31dc886fb4d9ded7f88dc1d97967c7000"
+      "bytes": 14168,
+      "sha256": "382398db7b7621213d44a2144748d251be5b9c0bb8e355130d58148d0542af2c"
     },
     "tests/test_operator_exit.py": {
       "bytes": 16798,

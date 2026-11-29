@@ -361,7 +361,7 @@
       "size": 1781
     },
     "docs/audit/FILE_REVIEW_LEDGER.csv": {
-      "sha256": "528fa0efd8b24551b3e5c5e03eee8b4b6f2d615a52e568d9b7a13824aff23478",
+      "sha256": "9dab922dec830825192af112c806f83d80882809f3b5785e2195418eacb88f80",
       "size": 94233
     },
     "docs/audit/FINAL_AUDIT_REPORT.md": {
@@ -369,7 +369,7 @@
       "size": 3833
     },
     "docs/audit/FUNCTION_CALLBACK_LEDGER.csv": {
-      "sha256": "4002969f32095fb5020a071960845f575ff9d7e1292a4d0196805146a8cecc61",
+      "sha256": "d1a77556e9baea432d14b97efbad31e80a4151b1cc1ac3a1723c1d3a2908222c",
       "size": 615407
     },
     "docs/audit/ISSUE_LEDGER.csv": {
@@ -733,7 +733,7 @@
       "size": 483
     },
     "runtime_owner/CANDIDATE_MANIFEST.json": {
-      "sha256": "44f75ebb01ea415854bbdc8dc3b3dd892a30b7d0ee1c509404c6381c35b9000a",
+      "sha256": "fb1204ae38540b878950352c4a632505ddf20d46c67ea3bb720f544ee660aedf",
       "size": 47309
     },
     "runtime_owner/LICENSE": {
@@ -1309,8 +1309,8 @@
       "size": 14551
     },
     "runtime_owner/tests/test_entry_submission_once.py": {
-      "sha256": "879fe595c20390258b22929c409947050ddab4efb558229eca0303ee1f799dce",
-      "size": 8205
+      "sha256": "c7b348dc1af9fee28db6c2e258215a7ae72dc01a422cb36935ced703331f41a5",
+      "size": 8295
     },
     "runtime_owner/tests/test_exact_commissions.py": {
       "sha256": "47a7d9319dbceabc7f0de3e27c43f9e2e99aeaceec6b80bb8ae9e5af0a990b8c",
@@ -1345,8 +1345,8 @@
       "size": 6651
     },
     "runtime_owner/tests/test_market_recovery_safety.py": {
-      "sha256": "6b11241c0613db15f5c08afa1b9a9ed31dc886fb4d9ded7f88dc1d97967c7000",
-      "size": 14054
+      "sha256": "382398db7b7621213d44a2144748d251be5b9c0bb8e355130d58148d0542af2c",
+      "size": 14168
     },
     "runtime_owner/tests/test_operator_exit.py": {
       "sha256": "b32d25bdb48b76a1ac73aa54d511199f8367d31641345a9589ab479d3dbf214e",

@@ -220,6 +220,7 @@ class MarketRecovery(unittest.TestCase):
         self.prices('5', '10')
         for key in ('2', '3'):
             self.fixture.orders[key]['amount'] = 9.98
+            self.fixture.orders[key]['remaining'] = 9.98
         self.assertIsNone(self.reconcile())
         self.api.create_order.assert_called_once()
         self.assertEqual(self.api.create_order.call_args.args[3], 9.98)
@@ -229,6 +230,7 @@ class MarketRecovery(unittest.TestCase):
         self.prices('5', '10', '99.85')
         for key in ('2', '3'):
             self.fixture.orders[key]['amount'] = 9.98
+            self.fixture.orders[key]['remaining'] = 9.98
         self.assertIsNone(self.reconcile())
         self.api.create_order.assert_called_once()
         self.assertEqual(self.api.create_order.call_args.args[3], 9.99)
