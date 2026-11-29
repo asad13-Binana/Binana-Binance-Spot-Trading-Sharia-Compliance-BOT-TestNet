@@ -1,8 +1,9 @@
 """Protection plan math and invariants for BINANA Spot positions."""
 from __future__ import annotations
 from dataclasses import dataclass, replace
-from decimal import Decimal, ROUND_DOWN, ROUND_UP
+from decimal import Decimal, InvalidOperation, ROUND_DOWN, ROUND_UP
 from typing import Any
+import json
 
 
 class ProtectionPlanError(ValueError):
@@ -10,10 +11,20 @@ class ProtectionPlanError(ValueError):
 
 
 def D(v: Any) -> Decimal:
-    x=Decimal(str(v))
+    try:
+        x=Decimal(str(v))
+    except (InvalidOperation, ValueError, TypeError) as exc:
+        raise ProtectionPlanError("invalid numeric value") from exc
     if not x.is_finite():
         raise ProtectionPlanError("non-finite numeric value")
     return x
+
+
+def positive_integer(value: Any) -> int:
+    number = D(value)
+    if number <= 0 or number != number.to_integral_value():
+        raise ProtectionPlanError("positive integer required")
+    return int(number)
 
 
 def round_tick(value: Decimal, tick: Decimal, *, up: bool) -> Decimal:
@@ -49,8 +60,7 @@ class ProtectionPlan:
             if not (Decimal("0") < self.stop_limit <= self.stop_trigger < self.reference_price):
                 raise ProtectionPlanError("invalid fixed sell-stop geometry")
         elif self.mode == "TRAILING_OCO":
-            if self.trailing_delta_bips is None or self.trailing_delta_bips <= 0:
-                raise ProtectionPlanError("trailing OCO requires positive delta")
+            positive_integer(self.trailing_delta_bips)
         else:
             raise ProtectionPlanError(f"unsupported protection mode {self.mode}")
 
@@ -60,6 +70,8 @@ def provisional_plan(*, intent_id: str, pair: str, quantity: Any, entry_limit: A
                      stop_limit_buffer_fraction: Any, estimated_exit_fee_fraction: Any = "0") -> ProtectionPlan:
     q=D(quantity); entry=D(entry_limit); tick=D(tick_size)
     target=D(target_fraction); stop=D(stop_fraction); buffer=D(stop_limit_buffer_fraction); fee=D(estimated_exit_fee_fraction)
+    if fee < 0:
+        raise ProtectionPlanError("estimated exit fee must not assume a rebate")
     if not (Decimal("0") < stop < Decimal("1") and Decimal("0") < target < Decimal("1")):
         raise ProtectionPlanError("target/stop fractions must be in (0,1)")
     if not (Decimal("0") <= buffer < stop):
@@ -90,15 +102,39 @@ def fill_adjusted(plan: ProtectionPlan, *, quantity: Any, average_fill: Any, tic
     new.ensure_sell_geometry(); return new
 
 
+def saved_fixed_plan(generation, *, intent_id, pair, quantity):
+    """Restore the price boundaries actually accepted for this generation."""
+    try:
+        row = json.loads(generation['payload_json'])['plan']
+        if (row['intent_id'] != intent_id or row['pair'] != pair or row['mode'] != "FIXED_OCO"
+                or positive_integer(row['generation']) != generation['generation']
+                or D(row['quantity']) < quantity):
+            raise ProtectionPlanError("saved protection identity or quantity mismatch")
+        fixed = ProtectionPlan(intent_id, pair, generation['generation'], "FIXED_OCO", quantity,
+            D(row['reference_price']), D(row['tp_price']), D(row['stop_trigger']), D(row['stop_limit']),
+            None, D(row['target_fraction']), D(row['stop_fraction']), D(row['estimated_exit_fee_fraction']))
+    except (KeyError, TypeError, ValueError) as exc:
+        raise ProtectionPlanError("saved fixed protection unavailable") from exc
+    fixed.ensure_sell_geometry()
+    return fixed
+
+
+def trailing_covers_stop(market_price, delta_bips, stop_trigger):
+    price, stop = D(market_price), D(stop_trigger)
+    delta = positive_integer(delta_bips)
+    return price > 0 and stop > 0 and price * (1 - Decimal(delta) / 10000) >= stop
+
+
 def trailing_plan(plan: ProtectionPlan, *, market_price: Any, trailing_delta_bips: int,
                   min_bips: int, max_bips: int, generation: int | None = None) -> ProtectionPlan:
-    if not (int(min_bips) <= int(trailing_delta_bips) <= int(max_bips)):
+    delta = positive_integer(trailing_delta_bips)
+    following = plan.generation + 1 if generation is None else positive_integer(generation)
+    if following <= plan.generation:
+        raise ProtectionPlanError("protection generation must advance")
+    if not (positive_integer(min_bips) <= delta <= positive_integer(max_bips)):
         raise ProtectionPlanError("trailing delta violates symbol filter")
-    market=D(market_price)
-    indicative=market*(Decimal("1")-Decimal(int(trailing_delta_bips))/Decimal("10000"))
-    # Never intentionally replace a fixed boundary with an immediately looser indicative boundary.
-    if plan.stop_trigger is not None and indicative < plan.stop_trigger:
+    if plan.stop_trigger is not None and not trailing_covers_stop(market_price, delta, plan.stop_trigger):
         raise ProtectionPlanError("promotion would loosen accepted stop boundary")
-    new=replace(plan,generation=generation or plan.generation+1,mode="TRAILING_OCO",
-                trailing_delta_bips=int(trailing_delta_bips),stop_trigger=None,stop_limit=None)
+    new=replace(plan,generation=following,mode="TRAILING_OCO",
+                trailing_delta_bips=delta,stop_trigger=None,stop_limit=None)
     new.ensure_sell_geometry(); return new

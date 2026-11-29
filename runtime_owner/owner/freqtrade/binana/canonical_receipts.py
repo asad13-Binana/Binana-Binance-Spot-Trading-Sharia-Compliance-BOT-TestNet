@@ -1,5 +1,6 @@
 """Authenticated execution ingestion into Freqtrade's own custom-data rows."""
 from .canonical_fees import FeeEvidenceError, receipt, merge_receipt
+from .recovery_contract import scoped_open_orders
 
 
 class CanonicalReceipts:
@@ -44,7 +45,7 @@ class CanonicalReceipts:
         """Called before Freqtrade can commit closure, while the Trade is recoverable."""
         result = trade.binana_economics()
         if result and result['quantity'] == 0 and result['exits']:
-            if self.exchange._api.fetch_open_orders(trade.pair):
+            if scoped_open_orders(self.exchange._api, trade.pair):
                 raise FeeEvidenceError('EXCHANGE_OBLIGATIONS_REMAIN_BEFORE_CLOSE')
 
     def acknowledge_canonical_receipts(self, trade):

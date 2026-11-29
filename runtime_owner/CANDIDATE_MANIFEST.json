@@ -19,8 +19,8 @@
       "sha256": "51400315c30a61d6f0cc887dae3735e45730fb0e3cf322bbf4dbba6f4d4a4789"
     },
     "owner/freqtrade/binana/binance_order_lists.py": {
-      "bytes": 23983,
-      "sha256": "6027ed5cc0372b53b2fec7fc12f929d1f04bbc241c86509456d41988109692f8"
+      "bytes": 27139,
+      "sha256": "7c8ccda9ca339d5428929bb95447fe83179f7bc449a9f74043d9a800855941bd"
     },
     "owner/freqtrade/binana/cache.py": {
       "bytes": 15370,
@@ -35,12 +35,12 @@
       "sha256": "61bc4651e94b776fbbe92d5306e77007e2683ff3d1972a74645fd0fc2def0f84"
     },
     "owner/freqtrade/binana/canonical_receipts.py": {
-      "bytes": 3480,
-      "sha256": "2021f65f1c17581df556044b88a3e9fdaccd88e173dc18a1a631bfb9d1a609ea"
+      "bytes": 3532,
+      "sha256": "8687b1713b4d2450c8614fff856d23823ee2ae6b2078af55e7d94eba4f708e8f"
     },
     "owner/freqtrade/binana/closed_recovery.py": {
-      "bytes": 8966,
-      "sha256": "c87cca3192f16f1b47c8a46ea32ca1ecc094507863bad9e48bc74ac6a74b6531"
+      "bytes": 9018,
+      "sha256": "8c19623902a7b19786e23042cb89279903b34baea6d7f61c43371e2d46ebccce"
     },
     "owner/freqtrade/binana/confluence.py": {
       "bytes": 4077,
@@ -51,24 +51,24 @@
       "sha256": "f6d53f2601582b6fcfcb73d3da6a9b3070a593eebbed8f1c685d4ab48c62a4e2"
     },
     "owner/freqtrade/binana/entry_recovery.py": {
-      "bytes": 9713,
-      "sha256": "4b953ef135d074d8b1acf05e20476a01d93a0b60e37f4a9cdd734d2b2e168212"
+      "bytes": 9959,
+      "sha256": "3b19f82ebf149aa3df7fbe7a4c896f97d9f30f8aa59bf73ae2a5e061470f6657"
     },
     "owner/freqtrade/binana/environment.py": {
       "bytes": 7682,
       "sha256": "076b477006b279e4565173b4fb5f2a5a155a1aaf192b3b91236378ff72be1a46"
     },
     "owner/freqtrade/binana/execution_manager.py": {
-      "bytes": 54855,
-      "sha256": "79ccf3d3e564ca1479f2c52a0a944f5f49781758532948115b77f3ee2faefb64"
+      "bytes": 54793,
+      "sha256": "d6b36402a8768f2aeb20237a4d2f3d5b98a8acddfc2cf78c583df0288d967782"
     },
     "owner/freqtrade/binana/market_data.py": {
       "bytes": 7962,
       "sha256": "afaa9d41d302b30e5875a3e1487508ff7a78dfb4b8e9ddff75e3721ef601a760"
     },
     "owner/freqtrade/binana/operator_exit.py": {
-      "bytes": 13689,
-      "sha256": "a857dfcf4176c2b1d2f97caf3f3d4d732b769585f60cac3fa5922d0b8116e32d"
+      "bytes": 13687,
+      "sha256": "a9538005dfd1c17425872a90b86f5fceec374b40ef3a512d3c22e99ad450a3ec"
     },
     "owner/freqtrade/binana/package_profile.py": {
       "bytes": 275,
@@ -79,16 +79,16 @@
       "sha256": "33c58ca5704322ce26e4eb4bb4208c72f081ff5c41a04abf1326e541e75de199"
     },
     "owner/freqtrade/binana/protection_plan.py": {
-      "bytes": 5178,
-      "sha256": "6c942931d6e7c6aae162372d1f520657079519d51c794d4be2d850a5d26ded30"
+      "bytes": 6855,
+      "sha256": "37b0f69c6a806d11be3a25a28fc4c6c9d752edc02d6386a644cd21557a7251e2"
     },
     "owner/freqtrade/binana/quality_gate.py": {
       "bytes": 476,
       "sha256": "a045a9d528fd85f1dfa6dcddf0ff17312f52b265134b764bae39d905a549450d"
     },
     "owner/freqtrade/binana/recovery_contract.py": {
-      "bytes": 8203,
-      "sha256": "5bdc91310a30cffe1d1ad41a32c76cdccf87f52f56f137ff13f94bfd26b0651b"
+      "bytes": 12876,
+      "sha256": "32b4cf46685286a01f403c70c7fd1417c84390f775e4ca96acf3eccdd192a67e"
     },
     "owner/freqtrade/binana/registry.py": {
       "bytes": 4087,
@@ -103,20 +103,20 @@
       "sha256": "1382c19dc8fd436f15932194e62a0c9fbe8aae4a126a80f057d22895a328f766"
     },
     "owner/freqtrade/binana/state_store.py": {
-      "bytes": 39443,
-      "sha256": "cbea95c193a3bf4f4d0634f2a5277727bd7487c4bd0636f31b9ef509340e8e93"
+      "bytes": 42419,
+      "sha256": "ba76bea79ec3c2b16c3740751dbf8f6fddf459685b1454c0de23a480f0273b08"
     },
     "owner/freqtrade/binana/submission_absence.py": {
-      "bytes": 3207,
-      "sha256": "112b934b374c64eec750563a1892a7907336597bf9c30b7cb6a7ba892cb3a550"
+      "bytes": 4214,
+      "sha256": "ccc3a9431e5c64c3124b0e1f2377d5d87db4368d3736ca0e0423fa6230238526"
     },
     "owner/freqtrade/binana/user_stream.py": {
       "bytes": 6794,
       "sha256": "b6a4c15fd457b463f967b8944faa0931223a0b948d34074c19af145c6b52352c"
     },
     "owner/freqtrade/binana/verified_recovery.py": {
-      "bytes": 30246,
-      "sha256": "056078da86ffea421263a7d4dfa40742ad379a8ae754a0601038476688818676"
+      "bytes": 29405,
+      "sha256": "59fc5befd6d17502385484cb524cf5192560099198e86915943296b05484c962"
     },
     "owner/freqtrade/exchange/__init__.py": {
       "bytes": 1780,
@@ -151,8 +151,8 @@
       "sha256": "c72fa79cd6d3607a25f4421a0375a3b88b97afdd9604597b09bd80a3dd74fe79"
     },
     "runtime-fixes/telegram/runtime_stable_panel.py": {
-      "bytes": 112956,
-      "sha256": "89cc66b7e7b99f900dc5e66a8bc68552fa562e5aa470f7e6db7c6abbb30d10c2"
+      "bytes": 113065,
+      "sha256": "b16f0098f7023fef52bafe6ebcb7e106848217df44768c19ae47cc016e502d91"
     },
     "tests/fixtures/runtime_stable_panel.py": {
       "bytes": 101727,
@@ -167,16 +167,16 @@
       "sha256": "ae7adcc593d5a7d9bbf1d2b0c1ccc6bafd5715a805454789b90be1aa864c017f"
     },
     "tests/test_audit_20261012.py": {
-      "bytes": 10807,
-      "sha256": "69607c379d610beb1602dacbb8da8377562cc43b9c5812978594b6cb8734266b"
+      "bytes": 10837,
+      "sha256": "c1aa99c503c694d66aa106b0bdc835e447404710d9c479fdfd692bd2a6fa2f80"
     },
     "tests/test_cache.py": {
       "bytes": 6728,
       "sha256": "93598f6d64fca12e11bbc8c523441f3056b76ebb8aaee4669308179f9b4e05e7"
     },
     "tests/test_closed_ack_recovery.py": {
-      "bytes": 11185,
-      "sha256": "113cfb9ebd2545f0f90d1c69d676a947a92d8656697a319b86b1682541aec1ef"
+      "bytes": 11682,
+      "sha256": "d1b79ab5063c00daa9c072f6bb9d258ba0f048fbee5c253534cdd5bdc5bbcc03"
     },
     "tests/test_commission_reserve.py": {
       "bytes": 1730,
@@ -187,28 +187,28 @@
       "sha256": "184c55d28ce565a6cec3342faae0987ebf55a3cf3cf764930c384153125f6f83"
     },
     "tests/test_deployment_completion.py": {
-      "bytes": 5071,
-      "sha256": "a142ee39772fbb7d09fe3f8da13eaafe2bc232dfa85be5ff56a2e7fd331c69a5"
+      "bytes": 5086,
+      "sha256": "f71bc46d8ef1cdb6d346eb98bc7e8dcf5844a682787f86505a1fdcac1a1b5d39"
     },
     "tests/test_durable_notifications.py": {
       "bytes": 1538,
       "sha256": "3a0b3ba7a849ae1bd04647b023ab6bf0877cc2f24a8a8bd9cec31863fa4e6e10"
     },
     "tests/test_engine_core.py": {
-      "bytes": 6940,
-      "sha256": "f4e21efe511a5e067d0a141e42d07ad1948abdf10ca008e4b9347d3cadb6cb30"
+      "bytes": 7014,
+      "sha256": "fdd4ab21964ce00bee7ad0877bbfaf6e203385d09d9e0b1681dd4ac2d06599a0"
     },
     "tests/test_entry_reconstruction.py": {
-      "bytes": 14504,
-      "sha256": "48d126e7af08fb3be40d374a235e23bbec53ff8db1a602b473e1a068a5836213"
+      "bytes": 14551,
+      "sha256": "ca6e3a8c9c8df7d86d1741f940d795665e86c8ef9c1d777c3ccdbe9d2f70074c"
     },
     "tests/test_entry_submission_once.py": {
       "bytes": 8205,
       "sha256": "879fe595c20390258b22929c409947050ddab4efb558229eca0303ee1f799dce"
     },
     "tests/test_exact_commissions.py": {
-      "bytes": 12256,
-      "sha256": "8692ea67f690795844a36bb3a337451accc0b53f07d65d1854814f85e76df1ae"
+      "bytes": 12271,
+      "sha256": "47a7d9319dbceabc7f0de3e27c43f9e2e99aeaceec6b80bb8ae9e5af0a990b8c"
     },
     "tests/test_execution_venue.py": {
       "bytes": 1463,
@@ -219,8 +219,8 @@
       "sha256": "55ba5eb467013628d65fe49282a232485bd3f75bbf519a3b29b0f456be6cba25"
     },
     "tests/test_final_contracts.py": {
-      "bytes": 10565,
-      "sha256": "0187994831ebe817712f6010bfaf678a9a6b38f128512aab816d3eb20ea1cf73"
+      "bytes": 10730,
+      "sha256": "4aa401617eb8ad71b810ab892f014080abcd124169c5556c4504da6ba7c9dd39"
     },
     "tests/test_freqtrade_202610_upgrade.py": {
       "bytes": 9345,
@@ -243,8 +243,8 @@
       "sha256": "6b11241c0613db15f5c08afa1b9a9ed31dc886fb4d9ded7f88dc1d97967c7000"
     },
     "tests/test_operator_exit.py": {
-      "bytes": 16543,
-      "sha256": "2a22976e8d1c9b253f183401f6d5d76e3ac80e48ffceabca033fe571c4206a84"
+      "bytes": 16798,
+      "sha256": "b32d25bdb48b76a1ac73aa54d511199f8367d31641345a9589ab479d3dbf214e"
     },
     "tests/test_owned_signal_replay.py": {
       "bytes": 2652,
@@ -275,20 +275,20 @@
       "sha256": "3c10dc01fecf5160f45edb821ff08b219193bf2e5a4df1950507978ba2516923"
     },
     "tests/test_partial_promotion_recovery.py": {
-      "bytes": 9696,
-      "sha256": "e610e63f798e5a1fbe04d4d8855f01a4d38ccac0497aa1364dd903a0370cbafb"
+      "bytes": 10725,
+      "sha256": "3df28aa78c42c3d13cacc0a1e7641e428fa5afecae33ba3dde13de3504feb78b"
     },
     "tests/test_private_event_ordering.py": {
       "bytes": 1992,
       "sha256": "66011036eae80e9fb5c5225a4c80bcae359e8eed4bb097328e6215d270414c39"
     },
     "tests/test_promotion_visibility.py": {
-      "bytes": 6066,
-      "sha256": "81cf2743609a4e611c8c1ca0d0550ca2fb4c6c6f6adf843b3eb05a42e503bc15"
+      "bytes": 8270,
+      "sha256": "94a4bd800039f09c96da52479c62044884f17c8b3ee7a69f872394938f2afa07"
     },
     "tests/test_protection_plan_durability.py": {
-      "bytes": 11898,
-      "sha256": "c79f11f0fc6d1a827cbdde88bf2f56dfb88717b2d5d904a5d593defc1eb350c6"
+      "bytes": 13239,
+      "sha256": "c67548872c589c82de85f3a27724363439cc9a84116f493aae03309a55d23892"
     },
     "tests/test_r18_regressions.py": {
       "bytes": 5406,
@@ -311,8 +311,8 @@
       "sha256": "fd170c08aef8cd64cf20d40f84109595854f2761ff96ebe97ec95ca6b5c03810"
     },
     "tests/test_restart_partial_recovery.py": {
-      "bytes": 13790,
-      "sha256": "ae009bc0260c149e33781b59046d6b89545f87bccc7e49d7b0b80c1691ec5071"
+      "bytes": 18203,
+      "sha256": "9d0ac13c9cce913fd98b7c658e3bc407ffb7ab953c5ae75b9df94de5dbe38436"
     },
     "tests/test_retained_accounting.py": {
       "bytes": 1900,
@@ -339,8 +339,8 @@
       "sha256": "d2fd2883991a2c455f631ce6ef0ff4a172b81779779d7da21db5bd8ce982dd02"
     },
     "tests/test_telegram_release.py": {
-      "bytes": 1145,
-      "sha256": "f18b3744b5056f41cb2592ebe46785b03374792f4952e57ed8410937a0d62c45"
+      "bytes": 5004,
+      "sha256": "82925cc9ddec50ed7a4880ff63cd235182d66a027ce17cddc3c41f112dc1ef70"
     },
     "tests/test_telegram_settlements.py": {
       "bytes": 2679,
@@ -596,17 +596,21 @@
       "test_private_event_ordering.PrivateEventOrdering.test_duplicate_and_out_of_order_events_are_recorded_once_without_economic_writes",
       "test_private_event_ordering.PrivateEventOrdering.test_wrong_subscription_or_missing_execution_identity_is_rejected",
       "test_promotion_visibility.PromotionVisibility.test_delayed_cancel_visibility_rechecks_both_children_before_one_replacement",
+      "test_promotion_visibility.PromotionVisibility.test_empty_open_snapshot_cannot_confirm_two_individually_open_children",
       "test_promotion_visibility.PromotionVisibility.test_identity_mismatch_never_retries_or_submits",
       "test_promotion_visibility.PromotionVisibility.test_persistently_live_child_exhausts_bound_without_replacement",
+      "test_promotion_visibility.PromotionVisibility.test_price_move_after_cancel_cannot_loosen_the_saved_stop",
       "test_promotion_visibility.PromotionVisibility.test_reconciliation_verifies_new_protection_in_same_cycle",
       "test_protection_plan_durability.Durability.test_status_evidence_preserves_plan",
       "test_protection_plan_durability.Durability.test_status_only_upsert_retains_plan_after_reopen",
       "test_protection_plan_durability.FreshnessAndCertificate.test_context_expiry_future_and_warmup_fail_closed",
       "test_protection_plan_durability.FreshnessAndCertificate.test_expiry_boundary_and_seven_day_limit",
+      "test_protection_plan_durability.PendingRecovery.test_missing_list_and_children_do_not_release_pending_replacement",
       "test_protection_plan_durability.PendingRecovery.test_replacement_pending_can_prove_absence_before_recovery",
       "test_protection_plan_durability.PendingRecovery.test_timeout_or_existing_child_does_not_authorize_replacement",
       "test_protection_plan_durability.Promotion.test_cancel_unknown_does_not_submit_replacement",
       "test_protection_plan_durability.Promotion.test_invalid_preflight_does_not_cancel_existing_protection",
+      "test_protection_plan_durability.Promotion.test_missing_saved_plan_never_cancels_existing_protection",
       "test_protection_plan_durability.Promotion.test_partial_plan_is_durable_before_post",
       "test_protection_plan_durability.Promotion.test_plan_survives_successful_submit_and_restart",
       "test_r18_regressions.R18Regressions.test_allocation_is_enforced_for_manual_trade_size_override",
@@ -631,9 +635,13 @@
       "test_release_signature.ReleaseSignature.test_valid_signature_returns_payload_for_policy_validation",
       "test_restart_partial_recovery.RestartPartialRecovery.test_fee_reserve_does_not_block_residual_reprotection",
       "test_restart_partial_recovery.RestartPartialRecovery.test_historical_absence_allows_new_owned_oco_but_blocks_unowned_orders",
+      "test_restart_partial_recovery.RestartPartialRecovery.test_historical_absence_is_not_permission_to_submit_again",
       "test_restart_partial_recovery.RestartPartialRecovery.test_latest_generation_partial_exit_reprotects_after_freqtrade_applies_fill",
       "test_restart_partial_recovery.RestartPartialRecovery.test_polluted_newer_partial_without_order_ids_stays_blocked",
+      "test_restart_partial_recovery.RestartPartialRecovery.test_restart_after_cancel_recovers_fixed_protection_when_trailing_would_loosen_it",
+      "test_restart_partial_recovery.RestartPartialRecovery.test_restart_honors_saved_stop_when_policy_changes",
       "test_restart_partial_recovery.RestartPartialRecovery.test_restart_imports_partial_fill_then_reprotects_once",
+      "test_restart_partial_recovery.RestartPartialRecovery.test_restart_preflight_rejection_is_recoverable_without_a_duplicate_submission",
       "test_restart_partial_recovery.RestartPartialRecovery.test_restart_with_working_entry_keeps_generation_ownership_correct",
       "test_restart_partial_recovery.RestartPartialRecovery.test_unverifiable_partial_fill_stays_blocked",
       "test_retained_accounting.RetainedAccounting.test_closed_retained_inventory_preserves_cumulative_realized_profit",
@@ -656,7 +664,9 @@
       "test_strategy_contract.StrategyContractTests.test_post_constructor_is_spot_long_only",
       "test_strategy_contract.StrategyContractTests.test_runtime_contract_rejects_derivatives_and_wrong_allocation",
       "test_strategy_contract.StrategyContractTests.test_valid_long_signal_delegates_upstream",
+      "test_telegram_release.TelegramRelease.test_background_reader_retries_missing_database_and_delivers_wal_fill_once",
       "test_telegram_release.TelegramRelease.test_incomplete_lifecycle_always_blocks_resume",
+      "test_telegram_release.TelegramRelease.test_polling_starts_even_if_canonical_database_is_missing",
       "test_telegram_settlements.TelegramSettlements.test_closed_retained_trade_uses_cumulative_profit_and_actual_settlement_day",
       "test_telegram_settlements.TelegramSettlements.test_fully_sold_marker_is_a_closed_settlement",
       "test_telegram_settlements.TelegramSettlements.test_nonretained_open_trade_is_not_a_settlement",
@@ -667,6 +677,6 @@
       "test_zero_fill_entry_cleanup.ZeroFillCleanupSourceContract.test_freqtrade_notifies_binana_on_zero_fill_terminal_entry",
       "test_zero_fill_entry_cleanup.ZeroFillCleanupSourceContract.test_telegram_suppresses_max_slot_rejection_notices"
     ],
-    "tests": 297
+    "tests": 307
   }
 }

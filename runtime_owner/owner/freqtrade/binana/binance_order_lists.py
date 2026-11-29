@@ -6,8 +6,9 @@ from hashlib import sha256
 from typing import Any
 import json
 
-from .protection_plan import ProtectionPlan
+from .protection_plan import ProtectionPlan, positive_integer, trailing_covers_stop
 from .environment import execution_rest_endpoint
+from .recovery_contract import RecoveryBlocked, exchange_id, indexed_filters
 
 
 class OrderListError(RuntimeError):
@@ -80,14 +81,19 @@ class BinanceOrderLists:
         if not rule:
             raise OrderListError("PRICE_FILTER unavailable")
         price=self._decimal(value); minimum=self._decimal(rule.get("minPrice",0)); maximum=self._decimal(rule.get("maxPrice",0)); tick=self._decimal(rule.get("tickSize",0))
+        if price <= 0 or min(minimum, maximum, tick) < 0 or (maximum and minimum > maximum):
+            raise OrderListError("invalid PRICE_FILTER bounds")
         if minimum and price < minimum: raise OrderListError(f"PRICE_FILTER {label} below minimum")
         if maximum and price > maximum: raise OrderListError(f"PRICE_FILTER {label} above maximum")
         if tick and not self._aligned(price,tick): raise OrderListError(f"PRICE_FILTER {label} violates tickSize")
 
     def _validate_quantity(self, value, rule, label: str) -> None:
-        if not rule:
+        if not isinstance(rule, dict) or not {"minQty", "maxQty", "stepSize"} <= rule.keys():
             raise OrderListError("LOT_SIZE unavailable")
-        qty=self._decimal(value); minimum=self._decimal(rule.get("minQty",0)); maximum=self._decimal(rule.get("maxQty",0)); step=self._decimal(rule.get("stepSize",0))
+        qty = self._decimal(value)
+        minimum, maximum, step = (self._decimal(rule[key]) for key in ("minQty", "maxQty", "stepSize"))
+        if qty <= 0 or minimum < 0 or maximum <= 0 or minimum > maximum or step <= 0:
+            raise OrderListError("invalid LOT_SIZE bounds")
         if minimum and qty < minimum: raise OrderListError(f"LOT_SIZE {label} below minimum")
         if maximum and qty > maximum: raise OrderListError(f"LOT_SIZE {label} above maximum")
         if step and not self._aligned(qty,step): raise OrderListError(f"LOT_SIZE {label} violates stepSize")
@@ -96,6 +102,9 @@ class BinanceOrderLists:
         if not rule: raise OrderListError("NOTIONAL unavailable")
         value=self._decimal(price)*self._decimal(qty)
         minimum=self._decimal(rule.get("minNotional",0)); maximum=self._decimal(rule.get("maxNotional",0))
+        if minimum < 0 or maximum < 0 or (rule.get("filterType") == "NOTIONAL" and (
+                maximum <= 0 or maximum < minimum)):
+            raise OrderListError("invalid NOTIONAL bounds")
         if minimum and value < minimum: raise OrderListError(f"NOTIONAL {label} below minimum")
         if maximum and value > maximum: raise OrderListError(f"NOTIONAL {label} above maximum")
 
@@ -217,8 +226,8 @@ class BinanceOrderLists:
         account=self._account_filters(symbol)
         # myFilters is the authenticated account-specific view. Its symbol
         # rules override the public defaults, including account-specific limits.
-        merged={row['filterType']:row for row in info.get('filters') or []}
-        merged.update({row['filterType']:row for row in account['symbolFilters']})
+        merged=indexed_filters(info.get('filters'))
+        merged.update(indexed_filters(account['symbolFilters']))
         filters=list(merged.values())
         price_rule=self._filter(filters,"PRICE_FILTER"); qty_rule=self._filter(filters,"LOT_SIZE")
         notional_rule=self._filter(filters,"NOTIONAL") or self._filter(filters,"MIN_NOTIONAL")
@@ -238,9 +247,10 @@ class BinanceOrderLists:
             self._validate_notional(plan.stop_limit,protected,notional_rule,"stop-limit")
         elif plan.mode=="TRAILING_OCO":
             if not trailing_rule: raise OrderListError("TRAILING_DELTA unavailable")
-            delta=int(plan.trailing_delta_bips or 0)
-            low=int(trailing_rule.get("minTrailingBelowDelta",0)); high=int(trailing_rule.get("maxTrailingBelowDelta",0))
-            if delta < low or (high and delta > high): raise OrderListError("TRAILING_DELTA outside SELL stop range")
+            delta = positive_integer(plan.trailing_delta_bips)
+            low = positive_integer(trailing_rule.get("minTrailingBelowDelta"))
+            high = positive_integer(trailing_rule.get("maxTrailingBelowDelta"))
+            if not low <= delta <= high: raise OrderListError("TRAILING_DELTA outside SELL stop range")
         current_market=self._current_sell_geometry(symbol,plan) if not otoco else None
         base_asset,quote_asset=plan.pair.split('/')
         for rule in account['assetFilters']:
@@ -317,22 +327,49 @@ class BinanceOrderLists:
 
     @staticmethod
     def _extract_ids(response: dict[str, Any], *, list_client_id: str,
-                     working_client_id: str | None, tp_client_id: str, sl_client_id: str) -> ListIds:
-        by_client={}
-        for row in response.get("orders", []) or []:
-            cid=row.get("clientOrderId")
-            if cid: by_client[cid]=row
-        for row in response.get("orderReports", []) or []:
-            cid=row.get("clientOrderId")
-            if cid: by_client[cid]=row
-        def oid(cid):
-            row=by_client.get(cid or "") or {}
-            value=row.get("orderId")
-            return str(value) if value is not None else None
-        list_id=response.get("orderListId")
-        return ListIds(str(list_id) if list_id is not None else None,list_client_id,
-                       oid(working_client_id),working_client_id,
-                       oid(tp_client_id),tp_client_id,oid(sl_client_id),sl_client_id)
+                     working_client_id: str | None, tp_client_id: str, sl_client_id: str,
+                     pair: str | None = None) -> ListIds:
+        if not isinstance(response, dict) or response.get("listClientOrderId") != list_client_id:
+            raise OrderListUnknown("Unverified order-list acknowledgement")
+        symbol = response.get("symbol")
+        if pair is not None and symbol != _symbol(pair):
+            raise OrderListUnknown("Order-list symbol mismatch")
+        expected = [tp_client_id, sl_client_id]
+        if working_client_id is not None:
+            expected.append(working_client_id)
+        if not list_client_id or not all(expected) or len(set([list_client_id, *expected])) != len(expected) + 1:
+            raise OrderListUnknown("Invalid expected client identities")
+        by_client = {}
+        try:
+            list_id = exchange_id(response.get("orderListId"))
+            for field in ("orders", "orderReports"):
+                rows = response.get(field, [])
+                if not isinstance(rows, list):
+                    raise OrderListUnknown("Malformed order-list children")
+                seen_clients = set()
+                for row in rows:
+                    if not isinstance(row, dict):
+                        raise OrderListUnknown("Malformed order-list child")
+                    cid = row.get("clientOrderId")
+                    if cid not in expected or row.get("symbol", symbol) != symbol:
+                        raise OrderListUnknown("Unexpected order-list child")
+                    if cid in seen_clients:
+                        raise OrderListUnknown("Duplicate child in order-list response")
+                    seen_clients.add(cid)
+                    side = "BUY" if cid == working_client_id else "SELL"
+                    if row.get("side", side) != side:
+                        raise OrderListUnknown("Order-list child side mismatch")
+                    if "orderListId" in row and exchange_id(row["orderListId"]) != list_id:
+                        raise OrderListUnknown("Order-list child parent mismatch")
+                    oid = exchange_id(row.get("orderId"))
+                    if by_client.setdefault(cid, oid) != oid:
+                        raise OrderListUnknown("Conflicting order-list child identities")
+        except RecoveryBlocked as exc:
+            raise OrderListUnknown("Invalid exchange identifier in order-list acknowledgement") from exc
+        if set(by_client) != set(expected) or len(set(by_client.values())) != len(expected):
+            raise OrderListUnknown("Incomplete or overlapping order-list identities")
+        return ListIds(list_id, list_client_id, by_client.get(working_client_id), working_client_id,
+                       by_client[tp_client_id], tp_client_id, by_client[sl_client_id], sl_client_id)
 
     def submit_fixed_otoco(self, plan: ProtectionPlan, *, pending_quantity=None) -> tuple[dict[str, Any], ListIds]:
         plan.ensure_sell_geometry()
@@ -360,11 +397,16 @@ class BinanceOrderLists:
             # Network/timeouts/5xx are not safe to blindly retry. The caller persists
             # deterministic IDs before submission and reconciles them on any exception.
             raise OrderListUnknown(f"OTOCO submission outcome unknown: {type(exc).__name__}") from exc
-        return response,self._extract_ids(response,list_client_id=lid,working_client_id=wid,tp_client_id=tid,sl_client_id=sid)
+        return response,self._extract_ids(response,list_client_id=lid,working_client_id=wid,tp_client_id=tid,sl_client_id=sid,pair=plan.pair)
 
-    def submit_oco(self, plan: ProtectionPlan) -> tuple[dict[str, Any], ListIds]:
+    def submit_oco(self, plan: ProtectionPlan, *, minimum_stop=None) -> tuple[dict[str, Any], ListIds]:
         plan.ensure_sell_geometry()
-        self.preflight(plan,otoco=False)
+        evidence = self.preflight(plan,otoco=False)
+        if plan.mode == "TRAILING_OCO" and minimum_stop is not None:
+            current = evidence["current_market"]
+            basis = min(self._decimal(current["last"]), self._decimal(current["bid"]))
+            if not trailing_covers_stop(basis, plan.trailing_delta_bips, minimum_stop):
+                raise OrderListError("fresh trailing price would loosen the accepted fixed stop")
         lid=_client("L",plan.intent_id,plan.generation,"list")
         tid=_client("T",plan.intent_id,plan.generation,"takeprofit")
         sid=_client("S",plan.intent_id,plan.generation,"stop")
@@ -387,19 +429,19 @@ class BinanceOrderLists:
             response=self.api.privatePostOrderListOco(params)
         except Exception as exc:
             raise OrderListUnknown(f"OCO submission outcome unknown: {type(exc).__name__}") from exc
-        return response,self._extract_ids(response,list_client_id=lid,working_client_id=None,tp_client_id=tid,sl_client_id=sid)
+        return response,self._extract_ids(response,list_client_id=lid,working_client_id=None,tp_client_id=tid,sl_client_id=sid,pair=plan.pair)
 
     def query_list(self, *, order_list_id: str | None = None, list_client_id: str | None = None) -> dict[str, Any]:
-        if not order_list_id and not list_client_id: raise OrderListError("order-list identity required")
+        if order_list_id is None and not list_client_id: raise OrderListError("order-list identity required")
         params={}
-        if order_list_id: params["orderListId"]=order_list_id
+        if order_list_id is not None: params["orderListId"]=exchange_id(order_list_id)
         else: params["origClientOrderId"]=list_client_id
         return self.api.privateGetOrderList(params)
 
     def cancel_list(self, *, symbol: str, order_list_id: str | None = None, list_client_id: str | None = None) -> dict[str, Any]:
-        if not order_list_id and not list_client_id: raise OrderListError("order-list identity required")
+        if order_list_id is None and not list_client_id: raise OrderListError("order-list identity required")
         params={"symbol":_symbol(symbol),"maxRetriesOnFailure":0}
-        if order_list_id: params["orderListId"]=order_list_id
+        if order_list_id is not None: params["orderListId"]=exchange_id(order_list_id)
         else: params["listClientOrderId"]=list_client_id
         try:
             return self.api.privateDeleteOrderList(params)

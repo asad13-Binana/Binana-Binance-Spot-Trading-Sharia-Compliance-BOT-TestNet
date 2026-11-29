@@ -30,7 +30,7 @@ class ExactCommissions(unittest.TestCase):
             self.manager._verified_order_fills=self.fills[str(kwargs['order_id'])]
             return sum((Decimal(str(row['amount'])) for row in self.manager._verified_order_fills),Decimal(0))
         self.manager._record_order_trades=record
-        self.manager.exchange=SimpleNamespace(_api=SimpleNamespace(fetch_open_orders=Mock(return_value=[])),
+        self.manager.exchange=SimpleNamespace(_api=SimpleNamespace(privateGetOpenOrders=Mock(return_value=[])),
             check_order_canceled_empty=lambda order:order['status']=='canceled' and not order['filled'])
         self.bot=SimpleNamespace(binana=self.manager,exchange=self.manager.exchange,
             order_obj_or_raise=FreqtradeBot.order_obj_or_raise,
@@ -144,12 +144,12 @@ class ExactCommissions(unittest.TestCase):
 
     def test_unverified_exchange_obligation_prevents_committed_close(self):
         trade=self.enter(self.order(1,'buy',10,10))
-        self.manager.exchange._api.fetch_open_orders.return_value=[{'id':'unresolved-sibling'}]
+        self.manager.exchange._api.privateGetOpenOrders.return_value=[{'orderId':99,'symbol':'ADAUSDT'}]
         self.update(self.order(2,'sell',10,11))
         self.assertTrue(trade.is_open)
         self.assertEqual(trade.amount,10)
         self.assertTrue(self.manager.store.has_blockers())
-        self.manager.exchange._api.fetch_open_orders.return_value=[]
+        self.manager.exchange._api.privateGetOpenOrders.return_value=[]
         self.update(self.order(2,'sell',10,11))
         self.assertFalse(trade.is_open)
 

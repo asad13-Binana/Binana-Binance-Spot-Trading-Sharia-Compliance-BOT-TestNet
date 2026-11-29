@@ -7,6 +7,7 @@ from types import SimpleNamespace
 import unittest
 
 from freqtrade.binana.execution_manager import BinanaExecutionManager
+from freqtrade.binana.protection_plan import provisional_plan
 
 
 class Api:
@@ -18,7 +19,9 @@ class Api:
             'allowTrailingStop':True,'filters':[
                 {'filterType':'PRICE_FILTER','minPrice':'0.0001','maxPrice':'1000','tickSize':'0.0001'},
                 {'filterType':'LOT_SIZE','minQty':'0.01','maxQty':'1000000','stepSize':'0.01'},
-                {'filterType':'NOTIONAL','minNotional':'0.1','maxNotional':'1000000000'},
+                {'filterType':'MARKET_LOT_SIZE','minQty':'0.01','maxQty':'1000000','stepSize':'0.01'},
+                {'filterType':'NOTIONAL','minNotional':'0.1','maxNotional':'1000000000',
+                 'applyMinToMarket':True,'applyMaxToMarket':True,'avgPriceMins':5},
                 {'filterType':'PERCENT_PRICE_BY_SIDE','avgPriceMins':5,'bidMultiplierDown':'0.2','bidMultiplierUp':'5',
                  'askMultiplierDown':'0.2','askMultiplierUp':'5'},
                 {'filterType':'TRAILING_DELTA','minTrailingBelowDelta':10,'maxTrailingBelowDelta':2000},
@@ -30,9 +33,12 @@ class Api:
     def publicGetReferencePrice(self, params): return {'symbol':params['symbol'],'referencePrice':None}
     def privateGetMyFilters(self, params): return {'symbolFilters':[], 'exchangeFilters':[], 'assetFilters':[]}
     def publicGetTickerPrice(self, params): return {'symbol':params['symbol'],'price':'1'}
-    def privateGetOpenOrders(self, params): return []
+    def privateGetOpenOrders(self, params):
+        symbol = params.get('symbol', 'ADAUSDT')
+        return [{'symbol': symbol, 'orderId': row['id']} for row in self.fetch_open_orders('ADA/USDT')]
     def privateGetOpenOrderList(self, params=None): return []
-    def fetch_open_orders(self, pair): return []
+    def fetch_open_orders(self, pair):
+        return [{'id': str(oid)} for oid in (23, 24)] if self.oco_calls else []
     def publicGetTickerBookTicker(self, params): return {'symbol':params['symbol'],'bidPrice':'1.01','askPrice':'1.02'}
     def fetch_balance(self): return {'ADA': {'free': 1000.0}}
     def fetch_my_trades(self, pair, params=None):
@@ -50,7 +56,7 @@ class Api:
         return self.cancel_response
     def privatePostOrderListOco(self, params):
         self.oco_calls.append(params)
-        return {"orderListId": 22, "orders": [
+        return {"orderListId": 22, "symbol": params["symbol"], "listClientOrderId": params["listClientOrderId"], "orders": [
             {"orderId": 23, "clientOrderId": params["aboveClientOrderId"]},
             {"orderId": 24, "clientOrderId": params["belowClientOrderId"]},
         ]}
@@ -85,7 +91,7 @@ class Exchange:
             return {'id':oid,'clientOrderId':client,'symbol':pair,'side':'sell','status':'open',
                     'amount':qty,'filled':0.0,'remaining':qty,
                     'price':float(params.get('abovePrice') or params.get('belowPrice') or 1),
-                    'cost':0.0,'info':{'clientOrderId':client,'orderListId':22,
+                    'cost':0.0,'info':{'clientOrderId':client,'status':'NEW','orderListId':22,
                     'type':params['aboveType'] if oid=='23' else params['belowType'],
                     'price':params['abovePrice'] if oid=='23' else params.get('belowPrice','0'),
                     'stopPrice':params.get('belowStopPrice','0'),
@@ -109,6 +115,13 @@ class GoodMarket:
     def refresh(self, pair, quote_budget=None):
         return SimpleNamespace(state="GOOD", flow_status="fresh", taker_buy_ratio_60s="0.70",
             cvd_quote_60s="1000", best_bid="1.01", to_dict=lambda: {"state": "GOOD"})
+
+
+def fixed_payload(intent_id, quantity='9.98', stop_fraction='0.01', entry_limit='1'):
+    plan = provisional_plan(intent_id=intent_id, pair='ADA/USDT', quantity=quantity,
+        entry_limit=entry_limit, tick_size='0.0001', target_fraction='0.015', stop_fraction=stop_fraction,
+        stop_limit_buffer_fraction='0.0015', estimated_exit_fee_fraction='0.001')
+    return {'plan': json.loads(json.dumps(plan.__dict__, default=str))}
 
 
 def cfg(td, registry):
@@ -140,7 +153,7 @@ class PartialPromotionRecovery(unittest.TestCase):
             ids = {"order_list_id": "10", "list_client_id": "L", "tp_order_id": "11",
                    "tp_client_id": "TP", "sl_order_id": "12", "sl_client_id": "SL"}
             manager.store.put_generation(intent_id=iid, generation=1, pair="ADA/USDT", mode="FIXED_OCO",
-                status="FIXED_ACTIVE", ids=ids, expected_qty="9.98")
+                status="FIXED_ACTIVE", ids=ids, expected_qty="9.98", payload=fixed_payload(iid))
             trade = SimpleNamespace(id=1, pair="ADA/USDT", amount=10.0, open_rate=1.0)
             ex._api.cancel_response = {"orderReports": [
                 {"orderId": 11, "clientOrderId": "TP", "status": "CANCELED", "executedQty": "1.0"}

@@ -49,7 +49,7 @@ class FakeApi:
     def privatePostOrderListOtoco(self, params):
         self.last=params
         if self.fail: raise TimeoutError('unknown')
-        return {'orderListId':7,'orders':[{'orderId':11,'clientOrderId':params['workingClientOrderId']},
+        return {'orderListId':7,'symbol':params['symbol'],'listClientOrderId':params['listClientOrderId'],'orders':[{'orderId':11,'clientOrderId':params['workingClientOrderId']},
                  {'orderId':12,'clientOrderId':params['pendingAboveClientOrderId']},
                  {'orderId':13,'clientOrderId':params['pendingBelowClientOrderId']}],
                 'orderReports':[{'orderId':11,'clientOrderId':params['workingClientOrderId'],'status':'NEW','origQty':params['workingQuantity'],'executedQty':'0','price':params['workingPrice']} ]}

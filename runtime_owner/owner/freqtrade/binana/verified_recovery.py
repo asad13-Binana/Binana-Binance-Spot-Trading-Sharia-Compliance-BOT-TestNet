@@ -4,11 +4,11 @@ from decimal import Decimal
 import json
 from time import time
 from .recovery_contract import RecoveryBlocked, TERMINAL, dec, verify_child, live_protection, residual_quantity, executable_quantity, recovery_protection_quantity, recovery_boundary_action, classify_executability, protectable_quantity, order_history_state
-from .binance_order_lists import _client
-from .protection_plan import provisional_plan, trailing_plan
+from .binance_order_lists import OrderListError, OrderListUnknown, _client
+from .protection_plan import saved_fixed_plan, trailing_plan
 from .operator_exit import OPERATOR_PRE_SUBMISSION, MarketBelowMinimum, unsubmitted_operator_exit
 from .retained_inventory import retained_quantities
-from .submission_absence import verify_absent_replacement, explicit_absence
+from .recovery_contract import scoped_open_orders
 from .recovery_contract import native_exit_working
 
 RESOLVED_PREFIXES = ("alldone-", "partial-exit-", "promotion-qty-", "promotion-old-fill-", "promote-cancel-", "promote-submit-", "recovery-", "partial-")
@@ -25,7 +25,7 @@ class VerifiedRecovery:
 
     def _owned_child(self, pair, gen, key, side="sell"):
         oid, cid = gen.get(key+"_order_id"), gen.get(key+"_client_id")
-        if not oid or not cid:
+        if oid is None or not cid:
             raise RecoveryBlocked("OWNED_ORDER_IDENTITY_MISSING")
         try:
             order = self.exchange.fetch_order(str(oid), pair)
@@ -75,12 +75,6 @@ class VerifiedRecovery:
             if unsubmitted_operator_exit(gen):
                 continue
             if not any(gen.get(k+"_order_id") for k in ("working","tp","sl")):
-                if gen['status'] == 'SUBMISSION_ABSENT':
-                    # Revalidate the historical IDs. A later owned generation
-                    # may now protect this symbol; the aggregate ownership
-                    # check below still rejects every unrelated open order.
-                    verify_absent_replacement(self, gen, pair, require_empty_symbol=False)
-                    continue
                 # These phases are persisted before cancellation and prove no replacement POST.
                 if gen["status"] in {"PROMOTION_INTENT","CANCEL_UNKNOWN","ABORTED_OLD_FILL",
                                      "FILL_RECONCILIATION_UNKNOWN","RESIDUAL_PLAN_INVALID",
@@ -99,29 +93,13 @@ class VerifiedRecovery:
                         expected_qty=gen["expected_qty"],payload=json.loads(gen['payload_json']))
                     gen=self.store.generation(iid,gen["generation"])
                 else:
-                    try:
-                        response = self.order_lists.query_list(list_client_id=gen["list_client_id"])
-                    except Exception as exc:
-                        # Replacement OCO submission can fail before Binance creates
-                        # anything.  Prove absence by deterministic list + both child
-                        # client IDs + current open-order snapshot before allowing a
-                        # new recovery action.  Initial OTOCO entry submission remains
-                        # fail-closed and is never classified this way.
-                        text=str(exc or "")
-                        replacement_pending=(
-                            gen.get("status") in {"SUBMISSION_PENDING", "REPLACEMENT_PENDING"}
-                            and not gen.get("working_client_id")
-                            and explicit_absence(exc, order_list=True)
-                        )
-                        if not replacement_pending:
-                            raise
-                        proof = verify_absent_replacement(self, gen, pair, require_record=False)
-                        self.store.update_generation_status(
-                            iid, int(gen['generation']), 'SUBMISSION_ABSENT', payload=proof)
-                        continue
+                    # A missing historical list does not establish that its POST
+                    # failed. Recover the exact list and children, including for
+                    # older SUBMISSION_ABSENT records, before any new exposure.
+                    response = self.order_lists.query_list(list_client_id=gen["list_client_id"])
                     ids = self.order_lists._extract_ids(response, list_client_id=gen["list_client_id"],
                         working_client_id=gen.get("working_client_id"), tp_client_id=gen.get("tp_client_id"),
-                        sl_client_id=gen.get("sl_client_id"))
+                        sl_client_id=gen.get("sl_client_id"), pair=pair)
                     self.store.put_generation(intent_id=iid,generation=gen["generation"],pair=pair,
                         mode=gen["mode"],status="SUBMITTED_UNVERIFIED",ids=ids.as_dict(),
                         expected_qty=gen["expected_qty"],payload={"recovered_by_client_id":True})
@@ -201,7 +179,7 @@ class VerifiedRecovery:
                 raise RecoveryBlocked("IMMUTABLE_PROTECTION_BASIS_CHANGED")
             conn.execute("INSERT OR IGNORE INTO protection_basis VALUES(?,?,?,?)",
                 (iid,str(original),json.dumps({"generation":1,"source":"authenticated_owned_children"}),time()))
-        open_orders = self.exchange._api.fetch_open_orders(pair)
+        open_orders = scoped_open_orders(self.exchange._api, pair)
         ticker = self.order_lists.public.publicGetTickerBookTicker({'symbol':pair.replace('/','')})
         price = dec(ticker.get("bidPrice") or 0)
         if any(str(o.get("id")) not in all_owned_ids for o in open_orders):
@@ -244,6 +222,8 @@ class VerifiedRecovery:
                 # the other child is working. Preserve the exchange obligation;
                 # require explicit lifecycle evidence instead of cancelling it.
                 raise RecoveryBlocked('SINGLE_CHILD_NATIVE_STATE_REQUIRES_RECONCILIATION')
+            if {order["id"] for order in open_orders} != {str(ch["tp"]["id"]), str(ch["sl"]["id"])}:
+                raise RecoveryBlocked("PROTECTION_OPEN_SNAPSHOT_CONFLICT")
             self.store.update_generation_status(iid,int(gen["generation"]),
                 "TRAILING_ACTIVE" if gen["mode"]=="TRAILING_OCO" else "FIXED_ACTIVE",
                 payload={"verified_at":time(),"verified_quantity":str(quantity)})
@@ -264,12 +244,7 @@ class VerifiedRecovery:
         if open_orders:
             raise RecoveryBlocked("OPEN_ORDER_SNAPSHOT_CONFLICT")
         cfg = self.config["binana"]
-        profile = json.loads(generations[0].get("payload_json") or "{}").get("profile")
-        stop = cfg["defensive_stop_fraction"] if profile=="DEFENSIVE" else cfg["normal_stop_fraction"]
-        fixed = provisional_plan(intent_id=iid,pair=pair,quantity=max(canonical,step),entry_limit=trade.open_rate,
-            tick_size=self._tick_size(pair),target_fraction=cfg["fixed_target_fraction"],stop_fraction=stop,
-            stop_limit_buffer_fraction=cfg["stop_limit_buffer_fraction"],
-            estimated_exit_fee_fraction=cfg.get("estimated_exit_fee_fraction","0"))
+        fixed = saved_fixed_plan(generations[0], intent_id=iid, pair=pair, quantity=original)
         boundary_action=recovery_boundary_action(price,fixed.stop_trigger,fixed.tp_price)
         if boundary_action == "STOP_EXIT":
             reserved = residual_quantity(original, sell_total, canonical, step)
@@ -320,9 +295,11 @@ class VerifiedRecovery:
             self.store.bind_order_identity(scope_id=self.scope_id,intent_id=iid,generation=new_generation,
                 pair=pair,role="STOP",client_id=cid,order_id=str(order["id"]))
             return None
-        if any(g["mode"]=="TRAILING_OCO" for g in generations):
+        previous_trailing = next((g for g in reversed(generations) if g["mode"] == "TRAILING_OCO"), None)
+        if (boundary_action == "REPROTECT" and previous_trailing is not None
+                and previous_trailing["status"] != "RESIDUAL_PLAN_INVALID"):
             lo,hi=self._trailing_bounds(pair)
-            plan=trailing_plan(fixed,market_price=price,trailing_delta_bips=int(cfg["trailing_delta_bips"]),
+            plan=trailing_plan(fixed,market_price=price,trailing_delta_bips=cfg["trailing_delta_bips"],
                                min_bips=lo,max_bips=hi,generation=new_generation)
         else:
             plan=replace(fixed,generation=new_generation)
@@ -356,7 +333,14 @@ class VerifiedRecovery:
             payload={"immutable_basis":str(original),"cumulative_sell":str(sell_total),
                      "plan":json.loads(json.dumps(plan.__dict__,default=str))})
         self._recovery_block(iid,pair,"REPLACEMENT_VERIFICATION_PENDING")
-        response,newids=self.order_lists.submit_oco(plan)
+        try:
+            response,newids=self.order_lists.submit_oco(plan, minimum_stop=fixed.stop_trigger)
+        except OrderListUnknown:
+            raise  # Ambiguous transport or acknowledgment requires lookup by client ID.
+        except OrderListError:
+            # The local preflight rejected the plan before any request was sent.
+            self.store.update_generation_status(iid, new_generation, 'RESIDUAL_PLAN_INVALID')
+            raise
         self.store.put_generation(intent_id=iid,generation=new_generation,pair=pair,mode=plan.mode,
             status="SUBMITTED_UNVERIFIED",ids=newids.as_dict(),expected_qty=str(quantity))
         for role,oid,cid in (("TAKE_PROFIT",newids.tp_order_id,newids.tp_client_id),
@@ -368,6 +352,9 @@ class VerifiedRecovery:
         if not live_protection(tp,sl,quantity,plan=json.loads(fresh['payload_json']).get('plan'),
                 order_list_id=fresh.get('order_list_id')):
             raise RecoveryBlocked("NEW_PROTECTION_NOT_LIVE")
+        if {row["id"] for row in scoped_open_orders(self.exchange._api, pair)} != {
+                newids.tp_order_id, newids.sl_order_id}:
+            raise RecoveryBlocked("NEW_PROTECTION_OPEN_SNAPSHOT_CONFLICT")
         self.store.update_generation_status(iid,new_generation,
             "TRAILING_ACTIVE" if plan.mode=="TRAILING_OCO" else "FIXED_ACTIVE",
             payload={"verified_at":time(),"verified_quantity":str(quantity),"immutable_basis":str(original)})
@@ -394,7 +381,7 @@ class VerifiedRecovery:
             raise RecoveryBlocked("IMPORTED_EXIT_NOT_OWNED")
         if not self._freqtrade_exit_already_applied(trade,oid,filled):
             raise RecoveryBlocked("CANONICAL_EXIT_NOT_APPLIED")
-        if self.exchange._api.fetch_open_orders(trade.pair):
+        if scoped_open_orders(self.exchange._api, trade.pair):
             raise RecoveryBlocked("OPEN_ORDER_REMAINS_AFTER_CANONICAL_EXIT")
         self.store.set_intent_state(iid,"EXIT_FILLED")
         self._recovery_clear(iid)
@@ -412,7 +399,7 @@ class VerifiedRecovery:
         if any(saved.get(k) != value for k, value in evidence.items()):
             raise RecoveryBlocked('ACKNOWLEDGED_RETENTION_PROOF_MISMATCH')
         economics, active = self._verified_exit_history(trade, iid, histories)
-        if active or not economics['exits'] or self.exchange._api.fetch_open_orders(trade.pair):
+        if active or not economics['exits'] or scoped_open_orders(self.exchange._api, trade.pair):
             raise RecoveryBlocked('ACKNOWLEDGED_RETENTION_OBLIGATIONS_UNVERIFIED')
         retained_quantities([trade], self.scope_id)
         if marker['phase'] == 'prepared':

@@ -103,9 +103,9 @@ class ExchangeGeometry(unittest.TestCase):
     def children(self):
         p=json.loads(json.dumps(plan().__dict__,default=str))
         tp={'status':'open','amount':10,'filled':0,'info':{'type':'LIMIT_MAKER',
-            'orderListId':7,'price':p['tp_price']}}
+            'status':'NEW','orderListId':7,'price':p['tp_price']}}
         sl={'status':'open','amount':10,'filled':0,'info':{'type':'STOP_LOSS_LIMIT',
-            'orderListId':7,'price':p['stop_limit'],'stopPrice':p['stop_trigger'],'timeInForce':'GTC'}}
+            'status':'NEW','orderListId':7,'price':p['stop_limit'],'stopPrice':p['stop_trigger'],'timeInForce':'GTC'}}
         return tp,sl,p
 
     def test_two_makers_do_not_prove_protection(self):

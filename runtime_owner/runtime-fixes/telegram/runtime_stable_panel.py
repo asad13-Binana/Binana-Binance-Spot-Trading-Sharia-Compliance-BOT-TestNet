@@ -2234,7 +2234,8 @@ def main():
             details={'error': base._redact_secrets(exc)},
         )
     _notification_outbox()
-    _seed_current_trade_history(notify=True)
+    # The canonical lifecycle thread performs the initial seed and retries a
+    # temporarily unavailable read-only database. Keep polling independent.
     threading.Thread(target=_notification_delivery_loop,name='notification-outbox',daemon=True).start()
     threading.Thread(target=_rpc_lifecycle_loop, name='freqtrade-rpc-bridge', daemon=True).start()
     threading.Thread(target=_canonical_lifecycle_loop, name='canonical-lifecycle-monitor', daemon=True).start()

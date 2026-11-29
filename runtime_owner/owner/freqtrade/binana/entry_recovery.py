@@ -6,7 +6,7 @@ through its persistence and order-update methods; no second POST is allowed.
 import json
 from decimal import Decimal
 
-from .recovery_contract import RecoveryBlocked, verify_child
+from .recovery_contract import RecoveryBlocked, dec, scoped_open_orders, verify_child
 
 
 class EntryRecovery:
@@ -108,7 +108,7 @@ class EntryRecovery:
         ids = self.order_lists._extract_ids(response,
             list_client_id=generation['list_client_id'],
             working_client_id=generation['working_client_id'],
-            tp_client_id=generation['tp_client_id'], sl_client_id=generation['sl_client_id'])
+            tp_client_id=generation['tp_client_id'], sl_client_id=generation['sl_client_id'], pair=pair)
         if ids.working_order_id is None:
             raise RecoveryBlocked('ENTRY_WORKING_ORDER_MISSING')
         order = self.exchange.fetch_order(str(ids.working_order_id), pair)
@@ -117,10 +117,10 @@ class EntryRecovery:
         payload = json.loads(generation.get('payload_json') or '{}')
         plan = payload.get('plan') or {}
         expected = Decimal(str(plan.get('quantity')))
-        amount, filled, cost = (Decimal(str(order.get(field) or 0)) for field in ('amount','filled','cost'))
+        amount, filled, cost = (dec(order.get(field)) for field in ('amount','filled','cost'))
         if not all(value.is_finite() for value in (expected, amount, filled, cost)):
             raise RecoveryBlocked('ENTRY_NONFINITE_ECONOMICS')
-        if amount != expected or not 0 <= filled <= amount or cost < 0:
+        if amount != expected or not 0 <= filled <= amount or cost < 0 or (filled == 0) != (cost == 0):
             raise RecoveryBlocked('ENTRY_QUANTITY_MISMATCH')
         if cost > Decimal(intent['nominal_usdt']) + Decimal('0.01'):
             raise RecoveryBlocked('ENTRY_COST_EXCEEDS_SAVED_ADMISSION')
@@ -141,8 +141,10 @@ class EntryRecovery:
         if filled == 0 and status in {'expired','rejected','canceled','cancelled'}:
             if response.get('listOrderStatus') != 'ALL_DONE':
                 raise RecoveryBlocked('ZERO_FILL_ENTRY_LIST_NOT_TERMINAL')
-            if self.exchange._api.fetch_open_orders(pair):
+            if scoped_open_orders(self.exchange._api, pair):
                 raise RecoveryBlocked('ZERO_FILL_ENTRY_HAS_OPEN_OBLIGATIONS')
+            if self._record_order_trades(intent_id=intent_id, pair=pair, order_id=str(order['id']), side='BUY') != 0:
+                raise RecoveryBlocked('ZERO_FILL_ENTRY_HAS_EXECUTIONS')
             self.store.finalize_entry_no_fill(intent_id)
             prepared = getattr(self, 'prepared', {}).get(pair)
             if prepared is not None and prepared.intent_id == intent_id:

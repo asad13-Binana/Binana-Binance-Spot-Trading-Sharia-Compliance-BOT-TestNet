@@ -4,6 +4,7 @@ from .recovery_contract import RecoveryBlocked, TERMINAL, dec
 from .verified_recovery import RESOLVED_PREFIXES
 from .operator_exit import unsubmitted_operator_exit
 from .submission_absence import verify_absent_replacement
+from .recovery_contract import scoped_open_orders
 
 
 NO_SUBMISSION_PHASES = frozenset({
@@ -138,7 +139,7 @@ class ClosedRecovery:
         if verified_receipts != committed['orders']:
             raise RecoveryBlocked('CLOSED_CANONICAL_RECEIPT_COVERAGE_INCOMPLETE')
         # A conflicting active order is left untouched, including foreign orders.
-        if self.exchange._api.fetch_open_orders(pair):
+        if scoped_open_orders(self.exchange._api, pair):
             raise RecoveryBlocked('CLOSED_EXCHANGE_OBLIGATION_REMAINS')
         self.store.finalize_closed_acknowledgment(intent_id=iid, trade_id=trade.id,
             pair=pair, expected_state=intent['state'], generations=generations,

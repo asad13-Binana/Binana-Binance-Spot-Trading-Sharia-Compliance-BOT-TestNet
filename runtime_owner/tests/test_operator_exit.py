@@ -12,7 +12,7 @@ from freqtrade.persistence import Trade
 from freqtrade.rpc.rpc import RPC, RPCException
 from freqtrade.enums import ExitCheckTuple, ExitType, State
 from binana_tests import test_exact_commissions as helpers
-from binana_tests.test_partial_promotion_recovery import cfg
+from binana_tests.test_partial_promotion_recovery import cfg, fixed_payload
 
 
 class OperatorExitTests(unittest.TestCase):
@@ -32,7 +32,8 @@ class OperatorExitTests(unittest.TestCase):
             self.manager.store.bind_order_identity(scope_id=self.manager.scope_id, intent_id='owned',
                 generation=1, pair='ADA/USDT', role=role, client_id='B-owned-'+oid, order_id=oid)
         self.manager.store.put_generation(intent_id='owned', generation=1, pair='ADA/USDT',
-            mode='FIXED_OCO', status='FIXED_ACTIVE', expected_qty='9.99', ids={
+            mode='FIXED_OCO', status='FIXED_ACTIVE', expected_qty='9.99',
+            payload=fixed_payload('owned', quantity='9.99', entry_limit='10'), ids={
                 'order_list_id':'500','list_client_id':'list-500','working_order_id':'1','working_client_id':'B-owned-1',
                 'tp_order_id':'2','tp_client_id':'B-owned-2','sl_order_id':'3','sl_client_id':'B-owned-3'})
         self.manager.config = cfg(self.path, self.path/'unused-registry')
@@ -64,7 +65,8 @@ class OperatorExitTests(unittest.TestCase):
         api.privateDeleteOrderList = Mock(side_effect=self.cancel)
         api.privatePostOrder = Mock(side_effect=self.post)
         api.privateGetOrder = Mock(side_effect=self.query)
-        api.privateGetOpenOrders = lambda params=None: api.fetch_open_orders('ADA/USDT')
+        api.privateGetOpenOrders = lambda params=None: [dict(row, symbol='ADAUSDT', orderId=row['id'])
+            for row in api.fetch_open_orders('ADA/USDT')]
         api.privateGetOpenOrderList = lambda params=None: []
         api.privatePostOrderListOco = Mock(side_effect=self.reprotect)
         api.privateGetOrderList = Mock(side_effect=lambda params: {
@@ -112,12 +114,12 @@ class OperatorExitTests(unittest.TestCase):
             self.orders[oid] = dict(self.orders['2'], id=oid, clientOrderId=params[key],
                 amount=float(params['quantity']),filled=0,cost=0,remaining=float(params['quantity']),status='open')
             role='above' if oid=='20' else 'below'
-            self.orders[oid]['info']={'clientOrderId':params[key],'orderListId':600,
+            self.orders[oid]['info']={'clientOrderId':params[key],'orderListId':600,'status':'NEW',
                 'type':params[role+'Type'],'price':params.get(role+'Price','0'),
                 'stopPrice':params.get(role+'StopPrice','0'),
                 'timeInForce':params.get(role+'TimeInForce'),
                 'trailingDelta':params.get(role+'TrailingDelta')}
-        return {'orderListId':600,'orders':[{'orderId':int(oid),'clientOrderId':self.orders[oid]['clientOrderId']}
+        return {'symbol':params['symbol'],'listClientOrderId':params['listClientOrderId'],'orderListId':600,'orders':[{'orderId':int(oid),'clientOrderId':self.orders[oid]['clientOrderId']}
                                            for oid in ('20','21')]}
 
     def query(self, params):
