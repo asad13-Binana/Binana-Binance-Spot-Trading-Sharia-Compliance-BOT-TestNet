@@ -9,6 +9,7 @@ import unittest
 
 from freqtrade.binana.execution_manager import BinanaExecutionManager, AdmissionRejected
 from freqtrade.binana.state_store import StateStore
+from binana_tests.test_partial_promotion_recovery import fixed_payload
 
 
 class Api:
@@ -39,7 +40,7 @@ class Api:
     def privateDeleteOrderList(self, params): return self.cancel_response
     def privatePostOrderListOco(self, params):
         self.oco_calls.append(params)
-        return {'orderListId':22,'orders':[{'orderId':23,'clientOrderId':params['aboveClientOrderId']},{'orderId':24,'clientOrderId':params['belowClientOrderId']}]}
+        return {'orderListId':22,'symbol':params['symbol'],'listClientOrderId':params['listClientOrderId'],'orders':[{'orderId':23,'clientOrderId':params['aboveClientOrderId']},{'orderId':24,'clientOrderId':params['belowClientOrderId']}]}
 
 class Exchange:
     def __init__(self):
@@ -125,14 +126,14 @@ class FinalContracts(unittest.TestCase):
         ex=Exchange(); m=BinanaExecutionManager(cfg(td,r),ex); m.market_data=GoodMarket()
         iid='intent'; m.store.put_intent(intent_id=iid,pair='ADA/USDT',signal_id='61',halal_allowed=True,registry_sha256='h',nominal_usdt='250',state='OPEN')
         ids={'order_list_id':'10','list_client_id':'L','tp_order_id':'11','tp_client_id':'TP','sl_order_id':'12','sl_client_id':'SL'}
-        m.store.put_generation(intent_id=iid,generation=1,pair='ADA/USDT',mode='FIXED_OCO',status='FIXED_ACTIVE',ids=ids,expected_qty='9.98')
+        m.store.put_generation(intent_id=iid,generation=1,pair='ADA/USDT',mode='FIXED_OCO',status='FIXED_ACTIVE',ids=ids,expected_qty='9.98',payload=fixed_payload(iid))
         trade=SimpleNamespace(id=1,pair='ADA/USDT',amount=10,open_rate=1)
         return m,ex,iid,trade,m.store.latest_generation(iid)
 
     def test_promotion_reconciles_old_child_execution_before_replacement(self):
         with TemporaryDirectory() as td:
             m,ex,iid,trade,gen=self._promotion_setup(td)
-            ex._api.cancel_response={'orderReports':[{'clientOrderId':'TP','orderId':'11','status':'PARTIALLY_FILLED','executedQty':'1'}]}
+            ex._api.cancel_response={'orderReports':[{'clientOrderId':'TP','orderId':'11','status':'CANCELED','executedQty':'1'}]}
             ex._api.fetch_my_trades=lambda pair,params=None:[{'id':'101','order':'11','symbol':pair,'side':'sell','amount':1,'cost':1.02,'price':1.02,'timestamp':1000,'fee':{'currency':'USDT','cost':0}}]
             self.assertIsNone(m.maybe_promote(trade,iid,gen))
             self.assertEqual(len(ex._api.oco_calls),1)

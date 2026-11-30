@@ -22,7 +22,7 @@ class EntryReconstruction(unittest.TestCase):
                     'status':'closed','type':'limit','amount':250.0,'filled':250.0,'remaining':0,
                     'cost':250.0,'price':1.0,'average':1.0,'timestamp':1789850000000,
                     'datetime':'2026-09-19T22:00:00Z','info':{'timeInForce':'FOK'}}
-        self.response={'orderListId':7,'listClientOrderId':'BL-list','orders':[
+        self.response={'symbol':'ADAUSDT','orderListId':7,'listClientOrderId':'BL-list','orders':[
             {'orderId':10,'clientOrderId':'BW-working'},
             {'orderId':11,'clientOrderId':'BT-tp'},{'orderId':12,'clientOrderId':'BS-sl'}]}
         self.store=StateStore(self.root/'extension.sqlite')
@@ -44,7 +44,7 @@ class EntryReconstruction(unittest.TestCase):
         manager=BinanaExecutionManager.__new__(BinanaExecutionManager)
         manager.store=self.store;manager.scope_id='testnet|account|epoch';manager._trade_intent={}
         manager.exchange=SimpleNamespace(fetch_order=Mock(side_effect=lambda oid,pair:dict(self.order)),
-            _api=SimpleNamespace(fetch_open_orders=Mock(return_value=[])),id='binance',
+            _api=SimpleNamespace(privateGetOpenOrders=Mock(return_value=[])),id='binance',
             get_fee=lambda **kw:0)
         manager.order_lists=SimpleNamespace(query_list=Mock(side_effect=lambda **kw:self.response),
             _extract_ids=BinanceOrderLists._extract_ids)
@@ -71,10 +71,10 @@ class EntryReconstruction(unittest.TestCase):
     def test_terminal_fok_no_fill_releases_slot_only_without_open_obligations(self):
         self.order.update(status='expired',filled=0,cost=0,remaining=250)
         self.response['listOrderStatus']='ALL_DONE'
-        self.manager.exchange._api.fetch_open_orders.return_value=[{'orderId':11}]
+        self.manager.exchange._api.privateGetOpenOrders.return_value=[{'symbol':'ADAUSDT','orderId':11}]
         self.assertEqual(self.manager.recover_unbound_entries(),[])
         self.assertTrue(self.store.has_blockers())
-        self.manager.exchange._api.fetch_open_orders.return_value=[]
+        self.manager.exchange._api.privateGetOpenOrders.return_value=[]
         self.assertEqual(self.manager.recover_unbound_entries(),[])
         self.assertFalse(self.store.has_blockers())
         self.assertEqual(self.store.occupied_count(),0)

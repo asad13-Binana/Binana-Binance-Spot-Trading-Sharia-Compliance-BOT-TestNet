@@ -4,13 +4,14 @@ import hashlib
 import importlib
 import importlib.util
 import json
-from pathlib import Path
 import shutil
 import sqlite3
 import ssl
 import tempfile
 import unittest
 import uuid
+import zlib
+from pathlib import Path
 
 
 class RuntimeSecurityTests(unittest.TestCase):
@@ -47,6 +48,10 @@ class RuntimeSecurityTests(unittest.TestCase):
         curses.curses_version.restype = ctypes.c_char_p
         self.assertTrue(curses.curses_version().decode().startswith('ncurses 6.6.'))
         self.assertEqual(len(uuid.uuid4().bytes), 16)
+        self.assertEqual(zlib.ZLIB_RUNTIME_VERSION, '1.4')
+        loaded_zlib = ctypes.CDLL('libz.so.1')
+        loaded_zlib.zlibVersion.restype = ctypes.c_char_p
+        self.assertEqual(loaded_zlib.zlibVersion(), b'1.4')
         self.assertGreater(ssl.create_default_context().cert_store_stats()['x509_ca'], 0)
         # Exercise the native UUID library without interfaces, profiles or sockets.
         output = ctypes.create_string_buffer(16)
@@ -66,11 +71,27 @@ class RuntimeSecurityTests(unittest.TestCase):
     def test_native_source_and_binary_provenance(self):
         manifest = json.loads(Path('/usr/local/share/binana-native-runtime.json').read_text())
         self.assertEqual({item['name']: item['version'] for item in manifest['sources']},
-                         {'sqlite': '3.54.1', 'ncurses': '6.6', 'util-linux': '2.42.4'})
+                         {'sqlite': '3.54.1', 'ncurses': '6.6', 'util-linux': '2.42.4',
+                          'zlib': '1.4'})
+        zlib_source = next(item for item in manifest['sources'] if item['name'] == 'zlib')
+        self.assertEqual(zlib_source['url'], 'https://zlib.net/zlib-1.4.tar.gz')
+        self.assertEqual(zlib_source['sha256'],
+                         '02dd159783677a749c04adbdd02b55b8a2bcc7e054f51b76b549199a916ad584')
+        self.assertIn('libz.so.1.4', manifest['libraries'])
         for relative, expected in manifest['libraries'].items():
             path = Path('/usr/local/lib') / relative
             with self.subTest(library=relative):
                 self.assertEqual(hashlib.sha256(path.read_bytes()).hexdigest(), expected)
+        mapped_zlib = {
+            Path(fields[5])
+            for line in Path('/proc/self/maps').read_text().splitlines()
+            if len(fields := line.split(maxsplit=5)) == 6
+            and Path(fields[5]).name.startswith('libz.so.')
+        }
+        expected_zlib = Path('/usr/local/lib/libz.so.1.4')
+        self.assertEqual(mapped_zlib, {expected_zlib})
+        self.assertEqual(hashlib.sha256(expected_zlib.read_bytes()).hexdigest(),
+                         manifest['libraries']['libz.so.1.4'])
 
 
 if __name__ == '__main__':

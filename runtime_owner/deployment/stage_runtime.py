@@ -1,14 +1,14 @@
 """Carry Python's extra shared libraries and their real Debian package records."""
-from pathlib import Path
 import shutil
 import subprocess
-
+from pathlib import Path
 
 root = Path('/runtime-extra')
-# The distroless base already supplies libc, libgcc, libstdc++, SSL and zlib.
-# SQLite, curses/tinfo and UUID come exclusively from the patched source stage.
-packages = ('libbz2-1.0', 'libdb5.3t64', 'libffi8', 'libgdbm6t64',
-            'libgdbm-compat4t64', 'libgomp1', 'liblzma5', 'libreadline8t64', 'libzstd1')
+# The distroless base supplies libc, libgcc and libstdc++. Carry patched SSL.
+# SQLite, curses/tinfo, UUID and zlib come from the pinned native source stage.
+packages = ('libbz2-1.0', 'libdb5.3', 'libffi8', 'libgdbm6',
+            'libgdbm-compat4', 'libgomp1', 'liblzma5', 'libreadline8',
+            'libssl3', 'libzstd1')
 for package in packages:
     paths = subprocess.check_output(['dpkg-query', '-L', package], text=True).splitlines()
     for item in paths:

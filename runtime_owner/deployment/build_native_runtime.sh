@@ -16,6 +16,8 @@ sources = [
      '355b4cbbed880b0381a04c46617b7656e362585d52e9cf84a67e2009b749ff11'),
     ('util-linux', '2.42.4', 'https://www.kernel.org/pub/linux/utils/util-linux/v2.42/util-linux-2.42.4.tar.xz',
      'fbd62a100ab7bb8746ba0661255c3c48185b1e9021507c624da01fbc696330ec'),
+    ('zlib', '1.4', 'https://zlib.net/zlib-1.4.tar.gz',
+     '02dd159783677a749c04adbdd02b55b8a2bcc7e054f51b76b549199a916ad584'),
 ]
 manifest = []
 for name, version, url, expected in sources:
@@ -29,6 +31,14 @@ for name, version, url, expected in sources:
 Path('/opt/native/share/binana-native-runtime.json').write_text(
     json.dumps({'sources': manifest}, indent=2) + '\n')
 PY
+tar -xzf zlib-1.4.tar.gz
+cd zlib-1.4
+export CFLAGS='-O2 -D_FORTIFY_SOURCE=2 -fstack-protector-strong'
+export LDFLAGS='-Wl,-z,relro,-z,now'
+./configure --prefix=/opt/native --libdir=/opt/native/lib --shared
+make -j2
+make install
+cd /tmp/native-source
 tar -xzf sqlite-autoconf-3540100.tar.gz
 cd sqlite-autoconf-3540100
 # Preserve the previous SQLite features used by Python and recovery databases.

@@ -9,7 +9,7 @@ import unittest
 from unittest.mock import patch
 
 from registry_fixture import registry_document
-from binana_tests.test_partial_promotion_recovery import Exchange, GoodMarket, cfg
+from binana_tests.test_partial_promotion_recovery import Exchange, GoodMarket, cfg, fixed_payload
 from binana_tests import test_restart_partial_recovery as restart_fixture
 from freqtrade.binana.execution_manager import BinanaExecutionManager
 from freqtrade.binana.binance_order_lists import OrderListError
@@ -57,10 +57,20 @@ class Promotion(unittest.TestCase):
         manager.store.put_intent(intent_id='intent',pair='ADA/USDT',signal_id='s',halal_allowed=True,
                                  registry_sha256='h',nominal_usdt='250',state='OPEN')
         manager.store.put_generation(intent_id='intent',generation=1,pair='ADA/USDT',mode='FIXED_OCO',
-            status='FIXED_ACTIVE',expected_qty='9.98',ids={'order_list_id':'10','list_client_id':'L',
+            status='FIXED_ACTIVE',expected_qty='9.98',payload=fixed_payload('intent'),ids={'order_list_id':'10','list_client_id':'L',
             'tp_order_id':'11','tp_client_id':'TP','sl_order_id':'12','sl_client_id':'SL'})
         trade=SimpleNamespace(id=1,pair='ADA/USDT',amount=10.0,open_rate=1.0)
         return manager,exchange,trade
+
+    def test_missing_saved_plan_never_cancels_existing_protection(self):
+        with TemporaryDirectory() as td:
+            manager, ex, trade = self.make(td)
+            generation = manager.store.latest_generation('intent')
+            generation['payload_json'] = '{}'
+            with patch.object(ex._api, 'privateDeleteOrderList') as cancel:
+                manager.maybe_promote(trade, 'intent', generation)
+            cancel.assert_not_called()
+            self.assertEqual(ex._api.oco_calls, [])
 
     def test_partial_plan_is_durable_before_post(self):
         with TemporaryDirectory() as td:
@@ -151,6 +161,20 @@ class PendingRecovery(unittest.TestCase):
                 self.assertTrue(manager.store.has_blockers())
 
     def test_replacement_pending_can_prove_absence_before_recovery(self):
+        fixture = restart_fixture.RestartPartialRecovery()
+        with TemporaryDirectory() as td:
+            manager, ex = fixture._manager(td)
+            iid = fixture._seed(manager)
+            manager.store.update_generation_status(iid, 2, 'REPLACEMENT_PENDING')
+            fixture._terminal_replacement(manager, ex)
+            trade = SimpleNamespace(id=1,pair='ADA/USDT',amount=10.0,open_rate=1.0,orders=[])
+            manager.reconcile_trade(trade)
+            self.assertEqual(manager.store.generation(iid, 2)['status'], 'TERMINAL')
+            self.assertEqual(len(ex._api.oco_calls), 1)
+            manager.reconcile_trade(trade)
+            self.assertEqual(len(ex._api.oco_calls), 1)
+
+    def test_missing_list_and_children_do_not_release_pending_replacement(self):
         fixture=restart_fixture.RestartPartialRecovery()
         with TemporaryDirectory() as td:
             manager,ex=fixture._manager(td)
@@ -166,10 +190,10 @@ class PendingRecovery(unittest.TestCase):
             ex._api.privateGetOrder=missing_child
             trade=SimpleNamespace(id=1,pair='ADA/USDT',amount=10.0,open_rate=1.0,orders=[])
             manager.reconcile_trade(trade)
-            self.assertEqual(manager.store.generation(iid,2)['status'],'SUBMISSION_ABSENT')
-            self.assertEqual(len(ex._api.oco_calls),1)
+            self.assertEqual(manager.store.generation(iid,2)['status'],'REPLACEMENT_PENDING')
+            self.assertTrue(manager.store.has_blockers())
             manager.reconcile_trade(trade)
-            self.assertEqual(len(ex._api.oco_calls),1)
+            self.assertEqual(ex._api.oco_calls,[])
 
 
 class FreshnessAndCertificate(unittest.TestCase):

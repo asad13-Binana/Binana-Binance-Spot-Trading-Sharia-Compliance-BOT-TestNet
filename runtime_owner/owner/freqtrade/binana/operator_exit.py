@@ -3,7 +3,7 @@ import json
 from decimal import Decimal
 from math import lcm
 from .canonical_fees import receipt
-from .recovery_contract import RecoveryBlocked, TERMINAL, dec
+from .recovery_contract import RecoveryBlocked, TERMINAL, dec, indexed_filters
 from .environment import execution_rest_endpoint
 
 
@@ -57,7 +57,7 @@ class OperatorExit:
                 'phase': generation['status'], 'message': 'Durable exit request; exchange reconciliation pending'}
 
     def _operator_market_quantity(self, pair, owned, filters, price, *, reserved=None):
-        rules = {row['filterType']: row for row in filters}
+        rules = indexed_filters(filters)
         if price <= 0 or not {'LOT_SIZE', 'MARKET_LOT_SIZE'} <= rules.keys():
             raise RecoveryBlocked('OPERATOR_MARKET_FILTERS_UNAVAILABLE')
         # A quantity must align to both increments, even when neither divides the other.

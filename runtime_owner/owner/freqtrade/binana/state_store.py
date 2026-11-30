@@ -159,6 +159,19 @@ class StateStore:
         with self._connect() as conn:
             conn.executescript(SCHEMA)
             self._migrate_fill_ledger(conn)
+        with self.tx() as conn:
+            if conn.execute("PRAGMA foreign_key_check").fetchone() is not None:
+                now = time()
+                conn.execute("""INSERT INTO incidents(incident_id,code,detail,status,created_ts,updated_ts)
+                    VALUES ('sqlite-foreign-key-integrity','SQLITE_FOREIGN_KEY_INTEGRITY',
+                            'Existing owner state has an unresolved foreign-key violation','OPEN',?,?)
+                    ON CONFLICT(incident_id) DO UPDATE SET status='OPEN',updated_ts=excluded.updated_ts
+                    WHERE incidents.status <> 'OPEN'""", (now, now))
+            conflicts = conn.execute("""SELECT i.intent_id FROM intents i
+                WHERE i.state='CLOSED_NO_FILL' AND EXISTS
+                (SELECT 1 FROM fill_ledger f WHERE f.intent_id=i.intent_id)""").fetchall()
+            for row in conflicts:
+                self._reopen_no_fill(conn, row["intent_id"])
 
     @staticmethod
     def _migrate_fill_ledger(conn: sqlite3.Connection) -> None:
@@ -176,12 +189,15 @@ class StateStore:
         for row in rows:
             exchange_trade_id = row["exchange_trade_id"]
             source_kind = row["source_kind"]
+            # Modern rows already carry the exchange execution identity; raw payload storage is optional.
+            if exchange_trade_id is not None and source_kind == "exchange_trade":
+                continue
             try:
                 raw = json.loads(row["raw_json"] or "{}")
             except Exception:
                 raw = {}
             raw_trade_id = raw.get("id")
-            raw_order_id = raw.get("order") or raw.get("orderId")
+            raw_order_id = raw.get("order") if raw.get("order") is not None else raw.get("orderId")
             if raw_trade_id is not None and raw_order_id is not None:
                 exchange_trade_id = str(raw_trade_id)
                 source_kind = "exchange_trade"
@@ -199,6 +215,10 @@ class StateStore:
 
     def _connect(self) -> sqlite3.Connection:
         conn = sqlite3.connect(self.path, timeout=20, isolation_level=None, factory=_ClosingConnection)
+        conn.execute("PRAGMA foreign_keys=ON")
+        if conn.execute("PRAGMA foreign_keys").fetchone()[0] != 1:
+            conn.close()
+            raise RuntimeError("SQLite foreign-key enforcement unavailable")
         conn.row_factory = sqlite3.Row
         return conn
 
@@ -286,11 +306,7 @@ class StateStore:
                 return 'SIGNAL_STATE_REQUIRES_RECONCILIATION'
             if row['freqtrade_trade_id'] is not None or self._has_order_evidence(connection, intent_id):
                 return 'SIGNAL_ALREADY_OWNED'
-            if connection.execute("SELECT 1 FROM incidents WHERE status='OPEN' LIMIT 1").fetchone():
-                return 'RECONCILIATION_BLOCKER_OPEN'
-            if connection.execute("SELECT 1 FROM intents WHERE state IN ('UNKNOWN','ENTRY_PARTIAL') "
-                "OR (freqtrade_trade_id IS NULL AND state IN ('ENTRY_PENDING','OPEN','EXIT_PENDING')) "
-                'LIMIT 1').fetchone():
+            if self._has_blockers(connection):
                 return 'RECONCILIATION_BLOCKER_OPEN'
             marks = ','.join('?' for _ in self.OCCUPYING_STATES)
             others = connection.execute(
@@ -430,15 +446,42 @@ class StateStore:
                 connection.execute("UPDATE incidents SET status='CLOSED',updated_ts=? WHERE incident_id=?",
                                    (now, incident_id))
 
+    def abort_unsubmitted(self, intent_id: str, admission: dict) -> bool:
+        with self.tx() as conn:
+            if self._has_order_evidence(conn, intent_id):
+                return False
+            changed = conn.execute("""UPDATE intents SET state='CLOSED_NO_FILL', admission_json=?,
+                updated_ts=? WHERE intent_id=? AND freqtrade_trade_id IS NULL
+                AND state IN ('RESERVED','HALAL_DECIDED')""",
+                (json.dumps(admission, sort_keys=True), time(), intent_id))
+            return changed.rowcount == 1
+
+    @staticmethod
+    def _reopen_no_fill(conn, intent_id):
+        changed = conn.execute("UPDATE intents SET state='UNKNOWN',updated_ts=? "
+                               "WHERE intent_id=? AND state='CLOSED_NO_FILL'", (time(), intent_id))
+        if changed.rowcount:
+            conn.execute("UPDATE protection SET status='VERIFICATION_UNKNOWN',updated_ts=? "
+                         "WHERE intent_id=? AND generation=1 AND status='CLOSED_NO_FILL'",
+                         (time(), intent_id))
+
     def finalize_entry_no_fill(self, intent_id: str) -> None:
         """Commit terminal FOK state and its entry blockers as one transition."""
         with self.tx() as connection:
-            row = connection.execute('SELECT freqtrade_trade_id FROM intents WHERE intent_id=?',
+            row = connection.execute('SELECT state,freqtrade_trade_id FROM intents WHERE intent_id=?',
                                      (intent_id,)).fetchone()
             if row is None or row['freqtrade_trade_id'] is not None:
                 raise ValueError('No-fill intent missing or already owns a Trade')
+            if row['state'] not in {'ENTRY_PENDING', 'UNKNOWN', 'CLOSED_NO_FILL'}:
+                raise ValueError('No-fill transition conflicts with intent state')
+            if connection.execute("SELECT 1 FROM fill_ledger WHERE intent_id=? LIMIT 1",
+                                  (intent_id,)).fetchone():
+                raise ValueError('No-fill transition conflicts with persisted execution evidence')
             changed = connection.execute("UPDATE protection SET status='CLOSED_NO_FILL',updated_ts=? "
-                                         "WHERE intent_id=? AND generation=1", (time(),intent_id))
+                                         "WHERE intent_id=? AND generation=1 AND status IN "
+                                         "('SUBMISSION_PENDING','ENTRY_PENDING','CLOSED_NO_FILL') "
+                                         "AND NOT EXISTS (SELECT 1 FROM protection WHERE intent_id=? AND generation>1)",
+                                         (time(),intent_id,intent_id))
             if changed.rowcount != 1:
                 raise ValueError('No-fill generation is missing')
             connection.execute("UPDATE intents SET state='CLOSED_NO_FILL',updated_ts=? WHERE intent_id=?",
@@ -470,7 +513,7 @@ class StateStore:
                                         (intent_id,)).fetchone()
             if (intent is None or intent['pair'] != pair or intent['state'] != 'RESERVED'
                     or not intent['halal_allowed'] or intent['freqtrade_trade_id'] is not None
-                    or self._has_order_evidence(connection, intent_id)):
+                    or self._has_order_evidence(connection, intent_id) or self._has_blockers(connection)):
                 return False
             connection.execute('''INSERT INTO protection(
                 intent_id,generation,pair,mode,status,list_client_id,working_client_id,
@@ -582,14 +625,17 @@ class StateStore:
             return [dict(r) for r in rows]
 
 
+    @staticmethod
+    def _has_blockers(conn) -> bool:
+        return bool(conn.execute("""SELECT 1 WHERE
+            EXISTS (SELECT 1 FROM incidents WHERE status='OPEN') OR
+            EXISTS (SELECT 1 FROM intents WHERE state IN ('UNKNOWN','ENTRY_PARTIAL')
+                OR (freqtrade_trade_id IS NULL AND state IN ('ENTRY_PENDING','OPEN','EXIT_PENDING')))""").fetchone())
+
     def has_blockers(self) -> bool:
         """New exposure is forbidden while any unresolved incident/unknown intent exists."""
-        with self._connect() as c:
-            incident = c.execute("SELECT 1 FROM incidents WHERE status='OPEN' LIMIT 1").fetchone()
-            unknown = c.execute("""SELECT 1 FROM intents WHERE state IN ('UNKNOWN','ENTRY_PARTIAL')
-                OR (freqtrade_trade_id IS NULL AND state IN ('ENTRY_PENDING','OPEN','EXIT_PENDING'))
-                LIMIT 1""").fetchone()
-            return bool(incident or unknown)
+        with self._connect() as conn:
+            return self._has_blockers(conn)
 
     def bind_order_identity(self, *, scope_id: str, intent_id: str, generation: int, pair: str,
                             role: str, client_id: str, order_id: str | None = None) -> None:
@@ -631,6 +677,7 @@ class StateStore:
                     any((existing[k] is None) != (v is None) or
                         (v is not None and Decimal(existing[k]) != Decimal(v)) for k,v in numbers.items())):
                     raise sqlite3.IntegrityError('immutable exchange fill replay mismatch')
+                self._reopen_no_fill(c, intent_id)
                 return
             c.execute("""INSERT OR IGNORE INTO fill_ledger(fill_key,scope_id,intent_id,pair,order_id,side,base_qty,quote_qty,
                          average_price,fee_asset,fee_amount,fee_quote_value,exchange_trade_id,source_kind,occurred_ts,raw_json,created_ts)
@@ -638,6 +685,7 @@ class StateStore:
                       (fill_key,scope_id,intent_id,pair,str(order_id),side,base_qty,quote_qty,average_price,fee_asset,fee_amount,
                        fee_quote_value,str(exchange_trade_id) if exchange_trade_id is not None else None,source_kind,
                        occurred_ts,json.dumps(raw or {},sort_keys=True,separators=(",",":"),default=str),time()))
+            self._reopen_no_fill(c, intent_id)
 
     def fill_rows(self, intent_id: str, *, canonical_only: bool = True) -> list[dict[str, Any]]:
         with self._connect() as c:

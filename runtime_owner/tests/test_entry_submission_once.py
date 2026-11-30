@@ -58,7 +58,8 @@ class CompletedListExchange:
             raise TimeoutError('simulated exchange wait exceeded')
         if self.timeout_after_accept:
             raise TimeoutError('accepted and completed before connection failed')
-        return {'orderListId': number, 'listOrderStatus': 'ALL_DONE', 'orders': [
+        return {'orderListId': number, 'listClientOrderId': params['listClientOrderId'],
+            'symbol': params['symbol'], 'listOrderStatus': 'ALL_DONE', 'orders': [
             {'orderId': number * 10, 'clientOrderId': params['workingClientOrderId']},
             {'orderId': number * 10 + 1, 'clientOrderId': params['pendingAboveClientOrderId']},
             {'orderId': number * 10 + 2, 'clientOrderId': params['pendingBelowClientOrderId']}],

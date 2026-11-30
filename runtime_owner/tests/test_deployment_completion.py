@@ -20,7 +20,7 @@ class NativeWorkingExit(unittest.TestCase):
         helper = recovery_fixture.RestartPartialRecovery()
         manager, exchange = helper._manager(directory)
         iid = helper._seed(manager)
-        p = replace(plan(), quantity=Decimal('9.98'))
+        p = replace(plan(), intent_id=iid, quantity=Decimal('9.98'))
         manager.store.put_generation(intent_id=iid,generation=1,pair='ADA/USDT',mode='FIXED_OCO',
             status='FIXED_ACTIVE',payload={'plan':json.loads(json.dumps(p.__dict__,default=str))})
         original = exchange.fetch_order

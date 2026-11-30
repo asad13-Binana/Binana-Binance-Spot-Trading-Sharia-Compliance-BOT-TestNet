@@ -1,6 +1,6 @@
 """Freqtrade-owned BINANA admission and entry-order coordinator."""
 from __future__ import annotations
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime, timezone
 from decimal import Decimal, ROUND_DOWN, ROUND_UP
 from hashlib import sha256
@@ -11,7 +11,7 @@ from typing import Any
 from .binance_order_lists import BinanceOrderLists, OrderListError, OrderListUnknown, _client
 from .environment import assert_spot_pair, validate_runtime_contract, resolve_stake_amount, BinanaConfigError, package_environment, execution_rest_endpoint, execution_epoch, account_scope, execution_scope
 from .market_data import MarketDataService, MarketSnapshot
-from .protection_plan import provisional_plan
+from .protection_plan import ProtectionPlanError, positive_integer, provisional_plan, saved_fixed_plan, trailing_plan
 from .registry import OwnerRegistry, RegistryError
 from .state_store import StateStore
 
@@ -521,7 +521,7 @@ class BinanaExecutionManager(OperatorExit, ClosedRecovery, RetainedInventory, Ca
         info=self.order_lists.symbol_info(pair)
         for f in info.get('filters',[]) or []:
             if f.get('filterType')=='TRAILING_DELTA':
-                return int(f['minTrailingBelowDelta']),int(f['maxTrailingBelowDelta'])
+                return positive_integer(f['minTrailingBelowDelta']),positive_integer(f['maxTrailingBelowDelta'])
         raise AdmissionRejected('MISSING_TRAILING_DELTA_FILTER')
 
     def abort_prepared(self, *, pair: str, reason: str) -> bool:
@@ -529,27 +529,22 @@ class BinanaExecutionManager(OperatorExit, ClosedRecovery, RetainedInventory, Ca
         prepared=self.prepared.get(pair)
         if prepared is None:
             return False
-        intent=self.store.get_intent(prepared.intent_id)
-        if intent is None or str(intent.get('state') or '') not in {'HALAL_DECIDED','RESERVED'}:
+        if not self.store.abort_unsubmitted(prepared.intent_id, {
+                'code':'PRE_SUBMIT_ABORT', 'reason':str(reason)[:160],
+                'nominal_usdt':str(prepared.nominal_usdt)}):
             return False
-        if self.store.has_generation(prepared.intent_id):
-            return False
-        self.store.set_intent_state(
-            prepared.intent_id,'CLOSED_NO_FILL',
-            admission={'code':'PRE_SUBMIT_ABORT','reason':str(reason)[:160],
-                       'nominal_usdt':str(prepared.nominal_usdt)},
-        )
         self.prepared.pop(pair,None)
         return True
 
-    def entry_no_fill(self, *, pair: str) -> None:
+    def entry_no_fill(self, *, pair: str, preflight_rejected: bool = False) -> None:
         prepared=self.prepared.get(pair)
         if prepared is None:
             return
-        self.store.set_intent_state(prepared.intent_id,'CLOSED_NO_FILL')
-        gen=self.store.latest_generation(prepared.intent_id)
-        if gen and str(gen.get('status') or '').upper() in {'SUBMISSION_PENDING','ENTRY_PENDING'}:
-            self.store.update_generation_status(prepared.intent_id,int(gen['generation']),'CLOSED_NO_FILL')
+        if not preflight_rejected:
+            # A transport ACK alone cannot retire an entry. The ordinary
+            # unbound-entry sweep verifies the list, order, open orders and fills.
+            return
+        self.store.finalize_entry_no_fill(prepared.intent_id)
         self.prepared.pop(pair,None)
 
     def submit_entry(self, *, pair: str, amount: float, rate: float, enter_tag: str) -> dict[str,Any]:
@@ -594,7 +589,7 @@ class BinanaExecutionManager(OperatorExit, ClosedRecovery, RetainedInventory, Ca
             try:
                 response=self.order_lists.query_list(list_client_id=ids['list_client_id'])
                 list_ids=self.order_lists._extract_ids(response,list_client_id=ids['list_client_id'],
-                    working_client_id=ids['working_client_id'],tp_client_id=ids['tp_client_id'],sl_client_id=ids['sl_client_id'])
+                    working_client_id=ids['working_client_id'],tp_client_id=ids['tp_client_id'],sl_client_id=ids['sl_client_id'],pair=pair)
             except Exception as reconcile_exc:
                 self.store.set_intent_state(plan.intent_id,'UNKNOWN')
                 self.store.incident(incident_id='submit-'+plan.intent_id,intent_id=plan.intent_id,pair=pair,
@@ -602,7 +597,7 @@ class BinanaExecutionManager(OperatorExit, ClosedRecovery, RetainedInventory, Ca
                 raise AdmissionRejected('ENTRY_SUBMISSION_UNKNOWN') from exc
         except OrderListError as exc:
             # Preflight happens before the transport POST; no exchange mutation.
-            self.entry_no_fill(pair=pair)
+            self.entry_no_fill(pair=pair, preflight_rejected=True)
             raise AdmissionRejected('ENTRY_PREFLIGHT_REJECTED') from exc
         self.store.put_generation(intent_id=plan.intent_id,generation=1,pair=pair,mode='FIXED_OCO',status='ENTRY_PENDING',
                                   ids=list_ids.as_dict(),expected_qty=str(protected),payload=entry_evidence)
@@ -622,11 +617,26 @@ class BinanaExecutionManager(OperatorExit, ClosedRecovery, RetainedInventory, Ca
             order=next((r for r in response.get('orders',[]) if r.get('clientOrderId')==client_id),{})
             row=order
         status_map={'NEW':'open','PARTIALLY_FILLED':'open','FILLED':'closed','CANCELED':'canceled','CANCELLED':'canceled','REJECTED':'rejected','EXPIRED':'expired','EXPIRED_IN_MATCH':'expired','PENDING_NEW':'open'}
-        filled=Decimal(str(row.get('executedQty','0'))); cost=Decimal(str(row.get('cummulativeQuoteQty','0')))
+        status = str(row.get('status', 'NEW')).upper()
+        if status not in status_map:
+            raise AdmissionRejected('ENTRY_WORKING_STATUS_UNVERIFIED')
+        if status == 'FILLED':
+            try:
+                actual_amount = Decimal(str(row['origQty']))
+                filled = Decimal(str(row['executedQty']))
+                cost = Decimal(str(row['cummulativeQuoteQty']))
+                if not all(value.is_finite() for value in (actual_amount, filled, cost)):
+                    raise ValueError
+                if filled != actual_amount or actual_amount != amount or filled <= 0 or cost <= 0:
+                    raise ValueError
+            except (ArithmeticError, ValueError, KeyError) as exc:
+                raise AdmissionRejected('ENTRY_FILLED_REPORT_UNVERIFIED') from exc
+        else:
+            filled=Decimal(str(row.get('executedQty','0'))); cost=Decimal(str(row.get('cummulativeQuoteQty','0')))
         avg=(cost/filled) if filled>0 and cost>0 else None
         oid=row.get('orderId')
         if oid is None: raise AdmissionRejected('OTOCO_RESPONSE_MISSING_WORKING_ORDER')
-        return {'id':str(oid),'clientOrderId':client_id,'symbol':pair,'status':status_map.get(str(row.get('status','NEW')).upper(),'open'),
+        return {'id':str(oid),'clientOrderId':client_id,'symbol':pair,'status':status_map[status],
                 'side':'buy','type':'limit','price':float(Decimal(str(row.get('price',price)))),'amount':float(Decimal(str(row.get('origQty',amount)))),
                 'filled':float(filled),'remaining':float(max(Decimal('0'),amount-filled)),'cost':float(cost),'average':float(avg) if avg is not None else None,
                 'timestamp':row.get('transactTime') or response.get('transactionTime'),'info':row}
@@ -643,6 +653,12 @@ class BinanaExecutionManager(OperatorExit, ClosedRecovery, RetainedInventory, Ca
                     params={'orderId':int(order_id),'fromId':cursor,'limit':1000})
                 if not isinstance(page,list):
                     raise AdmissionRejected('FILL_HISTORY_UNAVAILABLE')
+                if cursor == 0 and not page:
+                    # CCXT can normalize a malformed payload to an empty page.
+                    raw = self.exchange._api.privateGetMyTrades({
+                        'symbol': pair.replace('/', ''), 'orderId': int(order_id), 'fromId': 0, 'limit': 1000})
+                    if not isinstance(raw, list) or raw:
+                        raise AdmissionRejected('RAW_FILL_HISTORY_CONFLICT')
                 ids=[int(row['id']) for row in page]
                 if ids and (ids != sorted(ids) or max(ids)<cursor):
                     raise AdmissionRejected('FILL_HISTORY_CURSOR_STALLED')
@@ -665,7 +681,7 @@ class BinanaExecutionManager(OperatorExit, ClosedRecovery, RetainedInventory, Ca
         for row in trades or []:
             row_order = row.get('order') if row.get('order') is not None else row.get('orderId')
             if str(row_order) != str(order_id):
-                continue
+                raise AdmissionRejected('FILL_ORDER_ID_MISMATCH')
             identity='' if row.get('id') is None else str(row['id'])
             if not identity:
                 raise AdmissionRejected('FILL_EXECUTION_ID_MISSING')
@@ -733,20 +749,20 @@ class BinanaExecutionManager(OperatorExit, ClosedRecovery, RetainedInventory, Ca
         if market<=0 or entry<=0: return None
         profit=(market-entry)/entry
         if profit<Decimal(str(policy.get('promotion_min_profit_fraction',0.004))): return None
-        cfg=self.config['binana']; tick=self._tick_size(trade.pair)
-        stop_fraction=Decimal(str(cfg['normal_stop_fraction']))
+        cfg=self.config['binana']
         protected_qty=Decimal(str(gen.get('expected_qty') or trade.amount))
         if protected_qty<=0 or protected_qty>Decimal(str(trade.amount)):
             self.store.incident(incident_id='promotion-qty-'+intent_id,intent_id=intent_id,pair=trade.pair,
                 code='PROMOTION_QUANTITY_INVALID',detail=f'protected={protected_qty} trade_amount={trade.amount}')
             return None
-        fixed=provisional_plan(intent_id=intent_id,pair=trade.pair,quantity=str(protected_qty),entry_limit=str(entry),
-            tick_size=tick,target_fraction=cfg['fixed_target_fraction'],stop_fraction=stop_fraction,
-            stop_limit_buffer_fraction=cfg['stop_limit_buffer_fraction'],estimated_exit_fee_fraction=cfg.get('estimated_exit_fee_fraction','0'))
-        min_b,max_b=self._trailing_bounds(trade.pair); delta=int(cfg['trailing_delta_bips'])
-        from .protection_plan import trailing_plan
-        try: newplan=trailing_plan(fixed,market_price=market,trailing_delta_bips=delta,min_bips=min_b,max_bips=max_b,generation=2)
-        except Exception: return None
+        try:
+            fixed=saved_fixed_plan(gen,intent_id=intent_id,pair=trade.pair,quantity=protected_qty)
+            min_b,max_b=self._trailing_bounds(trade.pair)
+            delta=positive_integer(cfg['trailing_delta_bips'])
+            newplan=trailing_plan(fixed,market_price=market,trailing_delta_bips=delta,
+                                  min_bips=min_b,max_bips=max_b,generation=2)
+        except ProtectionPlanError:
+            return None
         # Reject a presently invalid replacement while the original OCO still
         # protects the position. Submission repeats preflight after cancellation
         # and residual recalculation; this check cannot eliminate that race.
@@ -825,17 +841,7 @@ class BinanaExecutionManager(OperatorExit, ClosedRecovery, RetainedInventory, Ca
                 self.store.update_generation_status(intent_id,2,'NOT_NEEDED_POSITION_EXITED')
                 self._recovery_block(intent_id, trade.pair, 'PROMOTION_EXIT_CANONICAL_IMPORT_PENDING')
                 return None
-            fixed=provisional_plan(intent_id=intent_id,pair=trade.pair,quantity=residual,entry_limit=str(entry),
-                tick_size=tick,target_fraction=cfg['fixed_target_fraction'],stop_fraction=stop_fraction,
-                stop_limit_buffer_fraction=cfg['stop_limit_buffer_fraction'],estimated_exit_fee_fraction=cfg.get('estimated_exit_fee_fraction','0'))
-            try:
-                newplan=trailing_plan(fixed,market_price=market,trailing_delta_bips=delta,min_bips=min_b,max_bips=max_b,generation=2)
-            except Exception:
-                self.store.update_generation_status(intent_id,2,'RESIDUAL_PLAN_INVALID')
-                self.store.set_intent_state(intent_id,'UNKNOWN')
-                self.store.incident(incident_id='promotion-old-fill-'+intent_id,intent_id=intent_id,pair=trade.pair,
-                    code='PROMOTION_RESIDUAL_PLAN_INVALID',detail=f'residual={residual}')
-                return None
+            newplan=replace(newplan,quantity=residual)
             self.store.put_generation(intent_id=intent_id,generation=2,pair=trade.pair,mode='TRAILING_OCO',status='REPLACEMENT_PENDING',
                 plan_revision_reason='verified_partial_fill_after_cancel',
                 ids=ids,expected_qty=str(residual),payload={'market':snap.to_dict(),'from_generation':1,
@@ -845,12 +851,12 @@ class BinanaExecutionManager(OperatorExit, ClosedRecovery, RetainedInventory, Ca
         else:
             self.store.update_generation_status(intent_id,2,'REPLACEMENT_PENDING')
         try:
-            response,newids=self.order_lists.submit_oco(newplan)
+            response,newids=self.order_lists.submit_oco(newplan, minimum_stop=fixed.stop_trigger)
         except OrderListUnknown as exc:
             try:
                 response=self.order_lists.query_list(list_client_id=ids['list_client_id'])
                 newids=self.order_lists._extract_ids(response,list_client_id=ids['list_client_id'],working_client_id=None,
-                                                       tp_client_id=ids['tp_client_id'],sl_client_id=ids['sl_client_id'])
+                                                       tp_client_id=ids['tp_client_id'],sl_client_id=ids['sl_client_id'],pair=trade.pair)
             except Exception as rec:
                 self.store.update_generation_status(intent_id,2,'SUBMISSION_UNKNOWN')
                 self.store.set_intent_state(intent_id,'UNKNOWN')

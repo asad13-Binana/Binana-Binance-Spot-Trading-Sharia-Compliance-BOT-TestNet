@@ -101,14 +101,21 @@ class ClosedAcknowledgmentRecovery(unittest.TestCase):
             mode='FIXED_OCO', status='SUBMISSION_ABSENT', expected_qty='5.99',
             ids={'list_client_id': 'absent-list', 'tp_client_id': 'absent-tp', 'sl_client_id': 'absent-sl'},
             payload={'verified_absent_at': time(), 'list_client_id': 'absent-list'})
+        child_ids = {'absent-tp':'5','absent-sl':'6'}
+        self.fills.update({'5': [], '6': []})
         original_query = self.manager.order_lists.query_list
         def query(**kwargs):
             if kwargs.get('list_client_id') == 'absent-list':
-                raise RuntimeError('binance {"code":-2018,"msg":"Order list does not exist."}')
+                return {'orderListId':501,'listClientOrderId':'absent-list','symbol':'ADAUSDT',
+                        'listOrderStatus':'ALL_DONE','orders':[{'clientOrderId':cid,'orderId':oid}
+                        for cid, oid in child_ids.items()]}
             return original_query(**kwargs)
         self.manager.order_lists.query_list = query
-        self.manager.exchange._api.privateGetOrder = Mock(side_effect=RuntimeError(
-            'binance {"code":-2013,"msg":"Order does not exist."}'))
+        def terminal_child(params):
+            cid = params['origClientOrderId']
+            return {'symbol':'ADAUSDT','orderListId':501,'orderId':child_ids[cid],'clientOrderId':cid,
+                    'side':'SELL','status':'CANCELED','executedQty':'0','cummulativeQuoteQty':'0'}
+        self.manager.exchange._api.privateGetOrder = Mock(side_effect=terminal_child)
 
     def test_closed_ack_revalidates_persisted_replacement_absence(self):
         self.absent_generation()
@@ -161,7 +168,7 @@ class ClosedAcknowledgmentRecovery(unittest.TestCase):
         self.assertFalse(self.sweep())
 
     def test_foreign_open_order_is_left_untouched(self):
-        self.seed(); self.manager.exchange._api.fetch_open_orders.return_value = [{'id':'foreign'}]
+        self.seed(); self.manager.exchange._api.privateGetOpenOrders.return_value = [{'symbol':'ADAUSDT','orderId':901}]
         self.assertFalse(self.sweep())
 
     def test_unresolved_submission_is_not_acknowledged(self):
