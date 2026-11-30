@@ -1,0 +1,15 @@
+# Frozen archives keep the reviewed package revisions available for rebuilds.
+# APT still verifies the archive signatures and package hashes.
+Types: deb
+URIs: https://snapshot.debian.org/archive/debian/20261130T143322Z/
+Suites: bookworm bookworm-updates
+Components: main
+Signed-By: /usr/share/keyrings/debian-archive-keyring.gpg
+Check-Valid-Until: no
+
+Types: deb
+URIs: https://snapshot.debian.org/archive/debian-security/20261130T193720Z/
+Suites: bookworm-security
+Components: main
+Signed-By: /usr/share/keyrings/debian-archive-keyring.gpg
+Check-Valid-Until: no

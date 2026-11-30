@@ -50,7 +50,7 @@ class OraclePackageModeTests(unittest.TestCase):
             (source / "PROVENANCE.json").write_text('{"files":{}}')
             for name in ("validate_image.py", "release_authority.py", "requirements.owner.lock",
                          "requirements.build.lock", "Dockerfile.clean", "build_native_runtime.sh",
-                         "stage_runtime.py", "validate_runtime_security.py"):
+                         "debian-bookworm.sources", "stage_runtime.py", "validate_runtime_security.py"):
                 (deployment / name).write_text("# isolated packaging fixture\n")
             with patch.object(self.builder.clean, "source_files", return_value={}):
                 self.builder.clean.clean_context(source, root / "output", b"fixture")
@@ -72,6 +72,9 @@ class OraclePackageModeTests(unittest.TestCase):
                 self.builder.materialize(ROOT, bundle, raw)
             manifest = self.preflight.verify_bundle(bundle)
             self.assertEqual(manifest["execution_environment"], environment)
+            snapshots = (DEPLOY / "debian-bookworm.sources").read_bytes()
+            for context in ("owner", "services"):
+                self.assertEqual((bundle / context / "debian-bookworm.sources").read_bytes(), snapshots)
             self.assertEqual((bundle / "services/RELEASE_MODE").read_text().strip(), environment)
             config = json.loads((bundle / "config.example.json").read_text())
             self.assertEqual(config["binana"]["environment"], environment)

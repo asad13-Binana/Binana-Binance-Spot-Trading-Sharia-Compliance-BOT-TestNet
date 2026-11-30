@@ -1,7 +1,9 @@
+import ast
 from pathlib import Path
+import re
 import tempfile
 import unittest
-from scripts.verify_deployment_supply_chain import deployment_supply_chain_errors
+from scripts.verify_deployment_supply_chain import DOCKERFILES, deployment_supply_chain_errors
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -55,3 +57,58 @@ class DeploymentSupplyChainGateTests(unittest.TestCase):
 
     def test_current_oracle_tree_passes(self):
         self.assertEqual(deployment_supply_chain_errors(ROOT), [])
+
+    def test_both_builders_pin_every_staged_debian_library(self):
+        staging = ROOT / 'runtime_owner/deployment/stage_runtime.py'
+        module = ast.parse(staging.read_text(encoding='utf-8'))
+        assignment = next(node for node in module.body
+                          if isinstance(node, ast.Assign)
+                          and any(isinstance(target, ast.Name) and target.id == 'packages'
+                                  for target in node.targets))
+        packages = ast.literal_eval(assignment.value)
+        pins = []
+        for relative in DOCKERFILES:
+            source = (ROOT / relative).read_text(encoding='utf-8').replace('\\\n', ' ')
+            installs = re.findall(r'\bapt-get\b[^&\n]*?\binstall -y --no-install-recommends ([^&\n]+)', source)
+            arguments = ' '.join(installs).split()
+            versions = {}
+            for package in packages:
+                with self.subTest(dockerfile=relative, package=package):
+                    matches = [arg for arg in arguments if arg.split('=', 1)[0] == package]
+                    self.assertEqual(len(matches), 1)
+                    self.assertRegex(matches[0], r'=\d[\dA-Za-z.+:~-]*$')
+                    versions[package] = matches[0].split('=', 1)[1]
+            pins.append(versions)
+        self.assertEqual(pins[0], pins[1])
+
+    def test_both_builds_use_signed_bookworm_snapshots_without_mirror_fallback(self):
+        path = ROOT / 'runtime_owner/deployment/debian-bookworm.sources'
+        self.assertTrue(path.is_file(), 'missing the shared Debian snapshot sources')
+        stanzas = [
+            dict(line.split(': ', 1) for line in block.splitlines() if not line.startswith('#'))
+            for block in path.read_text(encoding='utf-8').strip().split('\n\n')
+        ]
+        self.assertEqual(len(stanzas), 2)
+        for stanza, archive, suites in zip(stanzas, ('debian', 'debian-security'),
+                                           ('bookworm bookworm-updates', 'bookworm-security')):
+            uri = stanza.pop('URIs')
+            self.assertRegex(uri, rf'^https://snapshot\.debian\.org/archive/{archive}/\d{{8}}T\d{{6}}Z/$')
+            self.assertEqual(stanza, {
+                'Types': 'deb',
+                'Suites': suites,
+                'Components': 'main',
+                'Signed-By': '/usr/share/keyrings/debian-archive-keyring.gpg',
+                'Check-Valid-Until': 'no',
+            })
+        for relative in DOCKERFILES:
+            source = (ROOT / relative).read_text(encoding='utf-8')
+            for stage in ('native', 'builder'):
+                with self.subTest(dockerfile=relative, stage=stage):
+                    contents = source.split(f' AS {stage}\n', 1)[1].split('\nFROM ', 1)[0]
+                    copy = 'COPY debian-bookworm.sources /tmp/debian-bookworm.sources'
+                    self.assertLess(contents.index(copy), contents.index('apt-get'))
+                    commands = re.findall(r'\bapt-get\b[^&\n]+', contents.replace('\\\n', ' '))
+                    self.assertEqual(len(commands), 2)
+                    for command in commands:
+                        self.assertIn('Dir::Etc::sourcelist=/tmp/debian-bookworm.sources', command)
+                        self.assertIn('Dir::Etc::sourceparts=-', command)

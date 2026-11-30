@@ -361,16 +361,16 @@
       "size": 1781
     },
     "docs/audit/FILE_REVIEW_LEDGER.csv": {
-      "sha256": "89e8e048173ac69ae71c76acddfae686f0023cac4410e5fa0fcf27ebb12c4a83",
-      "size": 94233
+      "sha256": "98657df6d8f53b4579a5cf6f540c7ca1272e2613ff1913366e29405383478bae",
+      "size": 94394
     },
     "docs/audit/FINAL_AUDIT_REPORT.md": {
       "sha256": "47deee6835be69cd54c96c3505e31b6e25265772e16cb520e4128fb4a446aa93",
       "size": 3833
     },
     "docs/audit/FUNCTION_CALLBACK_LEDGER.csv": {
-      "sha256": "4e60749ef413b2c6a8547c26bd069b1f6c8a96c5ac07b93cb4fe5528ed7ae134",
-      "size": 615407
+      "sha256": "7ddf4785e3aef40745ad2fd52782d99f76083e833a6a3ebdbafab75c582adc49",
+      "size": 615740
     },
     "docs/audit/ISSUE_LEDGER.csv": {
       "sha256": "0c35c066d36aea9960c9feed960d69c0a3eaae1f7ff10fb5280d7e43cfe57771",
@@ -989,8 +989,8 @@
       "size": 20524
     },
     "runtime_owner/deployment/Dockerfile.clean": {
-      "sha256": "07f4e579a6075a254aa7bff13ee4ea0dc71452736885dbc4d4af1dc1a695460d",
-      "size": 3777
+      "sha256": "6ebabbb12df8a8c77f259886c5092aaba66b23f11ec10ab821dcb56cf96754ae",
+      "size": 4349
     },
     "runtime_owner/deployment/README.md": {
       "sha256": "55e46fea56c330aeced78cd68eacf0cadb80a9d31fa5745f4c7a982995cd9bf5",
@@ -1004,21 +1004,25 @@
       "sha256": "6f40fdf01937fd5c341e2c0592f43e156f70173ef600ee12052c4e2bf69476d6",
       "size": 4005
     },
+    "runtime_owner/deployment/debian-bookworm.sources": {
+      "sha256": "be393f6f76e0131419a39e2781359f96226e44d32e462ee78bc6f65d2077265c",
+      "size": 562
+    },
     "runtime_owner/deployment/local-images-20261007.json": {
       "sha256": "c76f88ba34e9cbc123a65d79fa5ec7a3c7bcc7390a09f97eccce50b9710821a5",
       "size": 1312
     },
     "runtime_owner/deployment/materialize_clean_context.py": {
-      "sha256": "93ed74e42a96ab7346c4d63ee567e79100491f0d0128faaa4d3effa9fe84c89a",
-      "size": 3596
+      "sha256": "d9158d301a4d45d2cdbd8063b7d1530d65b7d7a343dacac5ad9d9c104a166663",
+      "size": 3640
     },
     "runtime_owner/deployment/materialize_context.py": {
       "sha256": "36e45d5b8aa9d4182bf530155b81195e47e9be6412431f10511d072bfeb2228b",
       "size": 2959
     },
     "runtime_owner/deployment/materialize_oracle_bundle.py": {
-      "sha256": "f7af7a46db7a7b279502ed480ad0cbe876748d546cec9c6c304655dbad8f2676",
-      "size": 25870
+      "sha256": "365dafe9ed4c1f49e5aa61c9d3f07757f3fad497f1000525529ea3e7d75910b1",
+      "size": 25914
     },
     "runtime_owner/deployment/materialize_service_health.py": {
       "sha256": "0dc7beded0b7cf2f936210cddce05086ab0e0ef1a1b056868221812c325e93dc",
@@ -1037,8 +1041,8 @@
       "size": 10704
     },
     "runtime_owner/deployment/oracle_services.Dockerfile": {
-      "sha256": "53f354f842593921c4ea3124e2ab0d98f01b69d7bd51797e07b2f98933e24f6b",
-      "size": 3205
+      "sha256": "16844b6953615639dcc605fd83f1c9908c6bfd76dbc5fa65eee122f90a307d35",
+      "size": 3777
     },
     "runtime_owner/deployment/oracle_validate_support.py": {
       "sha256": "890c1d1dcd402ec99a112dde9d6c0771bbb38d04b97bc49cafaeac1e578e3d82",
@@ -2097,8 +2101,8 @@
       "size": 18436
     },
     "tests/test_oracle_package_mode.py": {
-      "sha256": "9316c5493f23c6b61dd3b091bd5af352f25c00dc1b3720b1d0cd97e52215689a",
-      "size": 6385
+      "sha256": "e10536383dd8bdb7edeb3f586e44672b2d2c710285bf32a1b3dc9c1d659be574",
+      "size": 6641
     },
     "tests/test_oracle_panel_transport.py": {
       "sha256": "a65717dc643280c930ca6ccf7ecb3a67bf97cdb5290715a7e5d4ed18d55d7c8c",
@@ -2253,8 +2257,8 @@
       "size": 15074
     },
     "tests/test_supply_chain_gate.py": {
-      "sha256": "9862ce35479fde60a50a80382825aa5926620695469b65fb4b919280ef564ac6",
-      "size": 3025
+      "sha256": "dfe30632dc27abfe7d4593a049a41402d3e7e50d71a7114c59c20933b2b2a0e6",
+      "size": 6339
     },
     "tests/test_telegram_backoff_20261024.py": {
       "sha256": "8645f9f23b4a51adadc42dccda3928a95038f3ff47075c0a43810a65565d7c66",

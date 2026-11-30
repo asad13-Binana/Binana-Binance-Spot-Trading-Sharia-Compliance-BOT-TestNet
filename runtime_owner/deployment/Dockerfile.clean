@@ -1,20 +1,27 @@
 # Independent of every retained AWS image. Build only the allowlisted context
 # emitted by materialize_clean_context.py, never the repository root.
 FROM python:3.14.10-slim-bookworm@sha256:e60ad028afdcdd14772a3d46decf0eaf616720f9102aeb4397a2045ff6718c3d AS native
-RUN apt-get -o Acquire::Retries=0 update \
-    && apt-get -o Acquire::Retries=0 install -y --no-install-recommends build-essential pkg-config xz-utils
+COPY debian-bookworm.sources /tmp/debian-bookworm.sources
+RUN apt-get -o Dir::Etc::sourcelist=/tmp/debian-bookworm.sources -o Dir::Etc::sourceparts=- \
+        -o Acquire::Retries=0 update \
+    && apt-get -o Dir::Etc::sourcelist=/tmp/debian-bookworm.sources -o Dir::Etc::sourceparts=- \
+        -o Acquire::Retries=0 install -y --no-install-recommends build-essential pkg-config xz-utils
 COPY build_native_runtime.sh /tmp/build_native_runtime.sh
 RUN sh /tmp/build_native_runtime.sh
 
 FROM python:3.14.10-slim-bookworm@sha256:e60ad028afdcdd14772a3d46decf0eaf616720f9102aeb4397a2045ff6718c3d AS builder
 ENV LANG=C.UTF-8 LC_ALL=C.UTF-8 PYTHONDONTWRITEBYTECODE=1 PYTHONFAULTHANDLER=1 \
     OPENBLAS_NUM_THREADS=1 HOME=/home/ftuser FT_APP_ENV=docker
-# Carry fixed OpenSSL and zstd packages and their real dpkg records.
+# Carry the pinned Debian libraries and their real dpkg records.
 # zlib is built from pinned source and copied from the native stage.
-RUN apt-get -o Acquire::Retries=0 -o Acquire::http::Timeout=30 -o Acquire::https::Timeout=30 update \
-    && apt-get -o Acquire::Retries=0 -o Acquire::http::Timeout=30 -o Acquire::https::Timeout=30 install -y --no-install-recommends \
-        libbz2-1.0 libdb5.3 libffi8 libgdbm6 libgdbm-compat4 \
-        libgomp1 liblzma5 libreadline8 libssl3=3.0.22-1~deb12u2 \
+COPY debian-bookworm.sources /tmp/debian-bookworm.sources
+RUN apt-get -o Dir::Etc::sourcelist=/tmp/debian-bookworm.sources -o Dir::Etc::sourceparts=- \
+        -o Acquire::Retries=0 -o Acquire::http::Timeout=30 -o Acquire::https::Timeout=30 update \
+    && apt-get -o Dir::Etc::sourcelist=/tmp/debian-bookworm.sources -o Dir::Etc::sourceparts=- \
+        -o Acquire::Retries=0 -o Acquire::http::Timeout=30 -o Acquire::https::Timeout=30 install -y --no-install-recommends \
+        libbz2-1.0=1.0.8-5+b1 libdb5.3=5.3.28+dfsg2-1 libffi8=3.4.4-1 \
+        libgdbm6=1.23-3 libgdbm-compat4=1.23-3 libgomp1=12.2.0-14+deb12u1 \
+        liblzma5=5.4.1-1+deb12u2 libreadline8=8.2-1.3 libssl3=3.0.22-1~deb12u2 \
         libzstd1=1.5.4+dfsg2-5+deb12u1 zlib1g \
     && rm -rf /var/lib/apt/lists/* \
     && groupadd --gid 987 binana \
