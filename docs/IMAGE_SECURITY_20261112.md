@@ -8,8 +8,9 @@ versions were unchanged. Python lock audits alone did not cover this OS layer.
 
 ## Runtime changes
 
-Both Dockerfiles now use a pinned, public `distroless/cc-debian13:nonroot`
-runtime. The existing Python builders, hash-locked dependencies, Freqtrade
+At this 12 November baseline, both Dockerfiles used a pinned, public
+`distroless/cc-debian13:nonroot` runtime. The existing Python builders,
+hash-locked dependencies, Freqtrade
 2026.10 source, UID 999/GID 987, entrypoints and package modes are retained.
 No strategy, risk, Sharia, exchange or owner-recovery source changes are needed.
 
@@ -22,7 +23,7 @@ component is therefore physically absent too. Install dependencies in the
 builder and rebuild the immutable image; runtime `pip` or shell maintenance
 is intentionally unavailable.
 
-Three libraries are built from pinned upstream archives because Debian stable
+At this baseline, three libraries were built from pinned upstream archives because Debian stable
 had no suitable update. `build_native_runtime.sh` checks each archive's SHA-256
 before extraction. `/usr/local/share/binana-native-runtime.json` records URLs,
 versions, archive hashes and the installed shared-library hashes. Ncurses and
@@ -142,6 +143,23 @@ This follow-up updates this existing report and generated release metadata.
 It does not merge the repair branch, create a PR, deploy, restart services
 or activate trading. Its own commit's CI checks must pass before consuming
 the newly generated release artifact.
+
+## Image-security follow-up, 30 November 2026
+
+The TestNet PR #48 repair candidate now uses pinned Debian 12 Python builders
+and a pinned `distroless/cc-debian12:nonroot` final image. The final image
+carries Debian's fixed `libssl3=3.0.22-1~deb12u2` and
+`libzstd1=1.5.4+dfsg2-5+deb12u1` with their genuine package records.
+It uses four source-built native libraries: SQLite, ncurses, libuuid and
+zlib 1.4. The zlib archive is pinned to the SHA-256 published at
+[zlib.net](https://zlib.net/); its license, source identity and binary hash
+are packaged. The runtime validator checks the loaded zlib version and
+mapped library path against the hashed file recorded in the native manifest.
+
+This is a source and local image repair under review. Exact-commit CI scans
+on AMD64 and ARM64, GitHub review, and Oracle host acceptance remain separate
+release gates. Earlier counts in this report are dated historical results;
+the current image-scan artifacts determine the current vulnerability status.
 
 ## What still blocks Oracle trading deployment
 
