@@ -3,34 +3,7 @@
 set -eu
 mkdir -p /tmp/native-source /opt/native/lib /opt/native/share
 cd /tmp/native-source
-python - <<'PY'
-import hashlib
-import json
-from pathlib import Path
-import urllib.request
-
-sources = [
-    ('sqlite', '3.54.1', 'https://sqlite.org/2026/sqlite-autoconf-3540100.tar.gz',
-     '926ef8d3eab93fbf6e06011901273eec076b25594a4e1cdadd50c987f4f6d64e'),
-    ('ncurses', '6.6', 'https://ftp.gnu.org/gnu/ncurses/ncurses-6.6.tar.gz',
-     '355b4cbbed880b0381a04c46617b7656e362585d52e9cf84a67e2009b749ff11'),
-    ('util-linux', '2.42.4', 'https://www.kernel.org/pub/linux/utils/util-linux/v2.42/util-linux-2.42.4.tar.xz',
-     'fbd62a100ab7bb8746ba0661255c3c48185b1e9021507c624da01fbc696330ec'),
-    ('zlib', '1.4', 'https://zlib.net/zlib-1.4.tar.gz',
-     '02dd159783677a749c04adbdd02b55b8a2bcc7e054f51b76b549199a916ad584'),
-]
-manifest = []
-for name, version, url, expected in sources:
-    request = urllib.request.Request(url, headers={'User-Agent': 'BINANA-offline-build/1.0'})
-    with urllib.request.urlopen(request, timeout=120) as response:
-        raw = response.read(20_000_001)
-    if hashlib.sha256(raw).hexdigest() != expected:
-        raise SystemExit(f'Native source checksum mismatch: {name}')
-    Path(url.rsplit('/', 1)[1]).write_bytes(raw)
-    manifest.append(dict(name=name, version=version, url=url, sha256=expected))
-Path('/opt/native/share/binana-native-runtime.json').write_text(
-    json.dumps({'sources': manifest}, indent=2) + '\n')
-PY
+python /tmp/download_native_sources.py
 tar -xzf zlib-1.4.tar.gz
 cd zlib-1.4
 export CFLAGS='-O2 -D_FORTIFY_SOURCE=2 -fstack-protector-strong'
