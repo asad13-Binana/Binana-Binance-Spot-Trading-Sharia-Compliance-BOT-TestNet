@@ -4,8 +4,8 @@ COPY debian-bookworm.sources /tmp/debian-bookworm.sources
 RUN apt-get -o Dir::Etc::sourcelist=/tmp/debian-bookworm.sources -o Dir::Etc::sourceparts=- \
         -o Acquire::Retries=0 update \
     && apt-get -o Dir::Etc::sourcelist=/tmp/debian-bookworm.sources -o Dir::Etc::sourceparts=- \
-        -o Acquire::Retries=0 install -y --no-install-recommends build-essential pkg-config xz-utils
-COPY build_native_runtime.sh /tmp/build_native_runtime.sh
+        -o Acquire::Retries=0 install -y --no-install-recommends build-essential gpgv pkg-config xz-utils
+COPY build_native_runtime.sh download_native_sources.py zlib-1.4-signature.json /tmp/
 RUN sh /tmp/build_native_runtime.sh
 
 FROM python:3.12.15-slim-bookworm@sha256:6a0e06f5ba0b373d051aabd3fffb9b873f27f9a2a3a14bcbe37dee6f0e3bbc70 AS builder
