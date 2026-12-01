@@ -11,12 +11,14 @@ import sys
 import tempfile
 from time import monotonic, sleep
 from urllib.error import HTTPError
-from urllib.parse import urlsplit, urlunsplit
+from urllib.parse import urljoin, urlsplit, urlunsplit
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 
 MAX_BYTES = 20_000_000
 MAX_ATTEMPTS = 3
+MAX_REDIRECTS = 5
+REDIRECT_STATUSES = (301, 302, 303, 307, 308)
 IO_TIMEOUT = 25
 READ_BUDGET = 60
 ZLIB_URL = 'https://zlib.net/zlib-1.4.tar.gz'
@@ -37,14 +39,15 @@ SOURCES = (
 )
 
 
-class HTTPSRedirects(HTTPRedirectHandler):
-    def redirect_request(self, req, fp, code, msg, headers, newurl):
-        if urlsplit(newurl).scheme != 'https':
-            raise HTTPError(req.full_url, code, 'HTTPS redirect required', headers, fp)
-        return super().redirect_request(req, fp, code, msg, headers, newurl)
+class ManualRedirects(HTTPRedirectHandler):
+    def http_error_302(self, req, fp, code, msg, headers):
+        # Return the original response as HTTPError before urllib parses Location or reads the body.
+        return None
+
+    http_error_301 = http_error_303 = http_error_307 = http_error_308 = http_error_302
 
 
-open_source = build_opener(HTTPSRedirects()).open
+open_source = build_opener(ManualRedirects()).open
 
 
 def _public_url(url):
@@ -59,6 +62,8 @@ def _retryable_status(status):
 
 def _download_once(url):
     received = bytearray()
+    body_read = False
+    request_url = url
     status = None
     final_url = None
     declared = None
@@ -66,25 +71,51 @@ def _download_once(url):
     retryable = False
     deadline = monotonic() + READ_BUDGET
     try:
-        request = Request(url, headers={'User-Agent': 'BINANA-offline-build/1.0'})
-        try:
-            response = open_source(request, timeout=IO_TIMEOUT)
-        except HTTPError as error:
-            response = error
-        with response:
-            status = response.status
-            final_url = response.geturl()
-            declared = response.headers.get('Content-Length')
-            if urlsplit(final_url).scheme != 'https':
-                reason = 'insecure final URL'
-            else:
+        for redirects in range(MAX_REDIRECTS + 1):
+            status = final_url = None
+            remaining = deadline - monotonic()
+            if remaining <= 0:
+                raise TimeoutError()
+            request = Request(request_url, headers={'User-Agent': 'BINANA-offline-build/1.0'})
+            try:
+                response = open_source(request, timeout=min(IO_TIMEOUT, remaining))
+            except HTTPError as error:
+                response = error
+            with response:
+                status = response.status
+                final_url = response.geturl()
+                if urlsplit(final_url).scheme != 'https':
+                    reason = 'insecure final URL'
+                    break
+                if status in REDIRECT_STATUSES:
+                    if redirects == MAX_REDIRECTS:
+                        reason = 'HTTPS redirect limit reached'
+                        break
+                    location = response.headers.get('Location')
+                    if not location:
+                        reason = 'redirect response is missing Location'
+                        break
+                    try:
+                        target = urlsplit(urljoin(final_url, location))
+                    except ValueError:
+                        reason = 'invalid HTTPS redirect URL'
+                        break
+                    if target.scheme != 'https' or not target.hostname or target.username is not None:
+                        reason = 'HTTPS redirect required'
+                        break
+                    request_url = target.geturl()
+                    continue
+
+                declared = response.headers.get('Content-Length')
                 while len(received) <= MAX_BYTES:
                     if monotonic() >= deadline:
                         raise TimeoutError()
                     chunk = response.read1(min(65536, MAX_BYTES + 1 - len(received)))
+                    body_read = True
                     if not chunk:
                         break
                     received.extend(chunk)
+                break
     except (OSError, HTTPException) as error:
         if isinstance(error, IncompleteRead):
             received.extend(error.partial[:MAX_BYTES + 1 - len(received)])
@@ -104,10 +135,11 @@ def _download_once(url):
             retryable = True
     receipt = {
         'requested_url': _public_url(url),
+        'attempted_url': _public_url(request_url),
         'final_url': _public_url(final_url) if final_url is not None else None,
         'http_status': status,
         'bytes': len(received),
-        'sha256': hashlib.sha256(received).hexdigest() if received or status is not None else None,
+        'sha256': hashlib.sha256(received).hexdigest() if received or body_read else None,
     }
     return bytes(received), receipt, reason, retryable
 
@@ -175,7 +207,10 @@ def materialize(destination, manifest_path):
             except (OSError, RuntimeError, subprocess.SubprocessError) as error:
                 _report_failure(name, expected, receipt, 'release signature verification failed')
                 raise RuntimeError('zlib release signature verification failed') from error
-            record.update(signature_sha256=ZLIB_SIGNATURE_SHA256, signer_fingerprint=ZLIB_SIGNER)
+            record.update(
+                signature_sha256=ZLIB_SIGNATURE_SHA256, signer_fingerprint=ZLIB_SIGNER,
+                download_url=receipt['requested_url'], final_url=receipt['final_url'],
+            )
         (destination / url.rsplit('/', 1)[1]).write_bytes(payload)
         manifest.append(record)
     manifest_path.write_text(json.dumps({'sources': manifest}, indent=2) + '\n', encoding='utf-8')

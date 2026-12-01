@@ -93,11 +93,77 @@ class NativeSourceDownloadTests(unittest.TestCase):
             with self.assertRaises(RuntimeError):
                 downloader.download_checked('zlib', (PRIMARY,), DIGEST)
 
-    def test_download_rejects_a_redirect_to_plain_http(self):
-        with self.assertRaises(HTTPError):
-            downloader.HTTPSRedirects().redirect_request(
-                Request(PRIMARY), io.BytesIO(), 302, 'Redirect', {}, 'http://zlib.net/test'
-            )
+    def test_download_rejects_unsafe_redirect_locations(self):
+        for location, reason in (
+            ('http://zlib.net/test', 'HTTPS redirect required'),
+            ('https://[broken', 'invalid HTTPS redirect URL'),
+        ):
+            with self.subTest(location=location):
+                redirect = Response(b'', status=302)
+                redirect.headers['Location'] = location
+                trace = io.StringIO()
+                with (patch.object(downloader, 'open_source', return_value=redirect) as opener,
+                      redirect_stderr(trace)):
+                    with self.assertRaises(RuntimeError):
+                        downloader.download_checked('zlib', (PRIMARY,), DIGEST)
+                self.assertEqual(opener.call_count, 1)
+                event = json.loads(trace.getvalue())
+                self.assertEqual(event['reason'], reason)
+                self.assertEqual(event['http_status'], 302)
+                self.assertEqual(event['final_url'], PRIMARY)
+
+    def test_https_redirect_body_is_not_read_and_final_url_is_redacted(self):
+        redirect = Response(b'unbounded intermediary response', status=302)
+        redirect.headers['Location'] = FALLBACK + '?temporary-signature=do-not-log'
+        final = Response(PAYLOAD, url=redirect.headers['Location'])
+        with (patch.object(redirect, 'read1', side_effect=AssertionError('redirection body was read')),
+              patch.object(downloader, 'open_source', side_effect=[redirect, final]) as opener):
+            payload, receipt = downloader.download_checked('zlib', (PRIMARY,), DIGEST)
+        self.assertEqual(payload, PAYLOAD)
+        self.assertEqual(opener.call_count, 2)
+        self.assertEqual(receipt['requested_url'], PRIMARY)
+        self.assertEqual(receipt['final_url'], FALLBACK)
+
+    def test_stdlib_handler_leaves_redirect_headers_and_body_untouched(self):
+        handler = downloader.ManualRedirects()
+        for status in (301, 302, 303, 307, 308):
+            for location in (FALLBACK, 'https://[broken'):
+                with self.subTest(status=status, location=location):
+                    with io.BytesIO(b'intermediary response') as body, patch.object(body, 'read') as read:
+                        result = getattr(handler, f'http_error_{status}')(
+                            Request(PRIMARY), body, status, 'Redirect', {'location': location},
+                        )
+                    self.assertIsNone(result)
+                    read.assert_not_called()
+
+    def test_redirect_chain_is_bounded_without_retrying_a_loop(self):
+        def redirect_reply(request, **kwargs):
+            response = Response(b'', status=302, url=request.full_url)
+            response.headers['Location'] = request.full_url
+            return response
+
+        trace = io.StringIO()
+        with (patch.object(downloader, 'open_source', side_effect=redirect_reply) as opener,
+              redirect_stderr(trace)):
+            with self.assertRaises(RuntimeError):
+                downloader.download_checked('zlib', (PRIMARY,), DIGEST)
+        self.assertEqual(opener.call_count, 6)
+        self.assertEqual(json.loads(trace.getvalue())['reason'], 'HTTPS redirect limit reached')
+
+    def test_materialized_provenance_records_the_verified_fallback(self):
+        receipt = {'requested_url': FALLBACK, 'final_url': FALLBACK, 'http_status': 200,
+                   'bytes': len(PAYLOAD), 'sha256': DIGEST}
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            manifest = root / 'manifest.json'
+            with (patch.object(downloader, 'SOURCES', (('zlib', '1.4', PRIMARY, DIGEST),)),
+                  patch.object(downloader, 'download_checked', return_value=(PAYLOAD, receipt)),
+                  patch.object(downloader, 'verify_zlib_signature')):
+                downloader.materialize(root, manifest)
+            record = json.loads(manifest.read_text(encoding='utf-8'))['sources'][0]
+        self.assertEqual(record['url'], PRIMARY)
+        self.assertEqual(record['download_url'], FALLBACK)
+        self.assertEqual(record['final_url'], FALLBACK)
 
     def test_a_success_status_from_another_signer_is_rejected(self):
         forged = subprocess.CompletedProcess([], 0, '[GNUPG:] VALIDSIG ' + 'A' * 40 + '\n', '')

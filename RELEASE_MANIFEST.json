@@ -361,16 +361,16 @@
       "size": 1781
     },
     "docs/audit/FILE_REVIEW_LEDGER.csv": {
-      "sha256": "41fd29c3fb9f9b46c5f6c596749dadfe3b170e77c23e3134671c937b3ae2a55b",
-      "size": 94871
+      "sha256": "936e66ed8684ea078793642fc35af18416ea4ed51f21729dfa1a56642bc9f120",
+      "size": 94872
     },
     "docs/audit/FINAL_AUDIT_REPORT.md": {
       "sha256": "47deee6835be69cd54c96c3505e31b6e25265772e16cb520e4128fb4a446aa93",
       "size": 3833
     },
     "docs/audit/FUNCTION_CALLBACK_LEDGER.csv": {
-      "sha256": "a2813cbfd7c5a61dce3f87cb42ab56f16f0afcd58150c88027fea2082f91ad6a",
-      "size": 618025
+      "sha256": "cb0565b3a50701f8104f1571048865c3c4c94e5d3ccdaa9b7fd38a6cbe776d6f",
+      "size": 618857
     },
     "docs/audit/ISSUE_LEDGER.csv": {
       "sha256": "0c35c066d36aea9960c9feed960d69c0a3eaae1f7ff10fb5280d7e43cfe57771",
@@ -1009,8 +1009,8 @@
       "size": 562
     },
     "runtime_owner/deployment/download_native_sources.py": {
-      "sha256": "d2832bff77904f5ea8860143be055ac2366dc70544b0a35049af4885a1c7f733",
-      "size": 8220
+      "sha256": "93edf41fb0c3389a9dacdc8fd7a2ea87e47e9a6e1bb08555973d01f372402896",
+      "size": 9722
     },
     "runtime_owner/deployment/local-images-20261007.json": {
       "sha256": "c76f88ba34e9cbc123a65d79fa5ec7a3c7bcc7390a09f97eccce50b9710821a5",
@@ -2089,8 +2089,8 @@
       "size": 4515
     },
     "tests/test_native_source_download.py": {
-      "sha256": "cc27a4a25469eab38223308c164933c13c878c3b89d1cf695064bdbd66ca356e",
-      "size": 6666
+      "sha256": "0bd1af3dde497e4436a5cab4bcdcf51492f979138ac3cb6aeb6cc2cfad0ea0f5",
+      "size": 10517
     },
     "tests/test_oracle_capacity_contract.py": {
       "sha256": "116910d52d0ef84c6e2efd62b4d098e9d6a568ea7d42d665716c24baa3fa8ffa",
