@@ -137,4 +137,6 @@ class MarketDataService:
 
     def get(self,pair: str,max_age_seconds: float=20) -> MarketSnapshot | None:
         s=self.cache.get(pair)
-        return s if s and time()-s.created_ts<=max_age_seconds else None
+        if s is None: return None
+        age=time()-s.created_ts
+        return s if 0<=age<=max_age_seconds else None

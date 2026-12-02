@@ -78,9 +78,9 @@ class BinanceOrderLists:
         return step <= 0 or value % step == 0
 
     def _validate_price(self, value, rule, label: str) -> None:
-        if not rule:
+        if not rule or not {"minPrice","maxPrice","tickSize"} <= rule.keys():
             raise OrderListError("PRICE_FILTER unavailable")
-        price=self._decimal(value); minimum=self._decimal(rule.get("minPrice",0)); maximum=self._decimal(rule.get("maxPrice",0)); tick=self._decimal(rule.get("tickSize",0))
+        price=self._decimal(value); minimum=self._decimal(rule.get("minPrice")); maximum=self._decimal(rule.get("maxPrice")); tick=self._decimal(rule.get("tickSize"))
         if price <= 0 or min(minimum, maximum, tick) < 0 or (maximum and minimum > maximum):
             raise OrderListError("invalid PRICE_FILTER bounds")
         if minimum and price < minimum: raise OrderListError(f"PRICE_FILTER {label} below minimum")

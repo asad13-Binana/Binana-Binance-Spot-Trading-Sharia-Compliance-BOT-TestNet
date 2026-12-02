@@ -175,7 +175,10 @@ def native_exit_working(tp, sl, quantity, *, plan=None, order_list_id=None):
     _protection_geometry(tp,sl,plan,order_list_id)
     raw=active.get('info') or {}; inactive=other.get('info') or {}
     if (raw.get('status') not in {'NEW','PARTIALLY_FILLED'} or inactive.get('status')!='CANCELED'
-            or raw.get('isWorking') is not True or int(raw.get('workingTime',-1))<0
+            or raw.get('isWorking') is not True
+            or not isinstance(raw.get('workingTime'), int)
+            or isinstance(raw.get('workingTime'), bool)
+            or raw.get('workingTime') < 0
             or dec(other.get('filled',0))!=0):
         return False
     if role=='tp' and dec(active.get('filled',0))<=0:
