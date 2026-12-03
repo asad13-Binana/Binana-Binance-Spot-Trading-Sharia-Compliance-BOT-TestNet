@@ -7,6 +7,7 @@ import asyncio
 import hashlib
 import hmac
 import json
+import math
 import os
 from pathlib import Path
 import random
@@ -26,7 +27,7 @@ def health_is_fresh(health, *, now=None):
         return (health.get('owner') == 'FREQTRADE' and health.get('endpoint') == ENDPOINT
                 and health.get('subscribed') is True and health.get('ok') is True
                 and 0 <= now - float(health['last_verified_at']) <= 35
-                and now < float(health['valid_until']))
+                and math.isfinite(float(health['valid_until'])) and now < float(health['valid_until']))
     except (AttributeError, KeyError, ValueError, TypeError, OverflowError):
         return False
 

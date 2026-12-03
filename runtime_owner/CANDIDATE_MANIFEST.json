@@ -19,8 +19,8 @@
       "sha256": "51400315c30a61d6f0cc887dae3735e45730fb0e3cf322bbf4dbba6f4d4a4789"
     },
     "owner/freqtrade/binana/binance_order_lists.py": {
-      "bytes": 27139,
-      "sha256": "7c8ccda9ca339d5428929bb95447fe83179f7bc449a9f74043d9a800855941bd"
+      "bytes": 28751,
+      "sha256": "6a36104178987dc7c6dcd203762e11114ad0f1c0948bbb8fcd40ec06ba90ea05"
     },
     "owner/freqtrade/binana/cache.py": {
       "bytes": 15370,
@@ -31,8 +31,8 @@
       "sha256": "6e08f4580a4a43140300e33b01aab89009b629703f633d4e1d6ac7cc5cdbba43"
     },
     "owner/freqtrade/binana/canonical_fees.py": {
-      "bytes": 9109,
-      "sha256": "61bc4651e94b776fbbe92d5306e77007e2683ff3d1972a74645fd0fc2def0f84"
+      "bytes": 9462,
+      "sha256": "34c9b461232f2a5505ce18407f3d643a09faef882d5d4eedf8a023d3c6caab80"
     },
     "owner/freqtrade/binana/canonical_receipts.py": {
       "bytes": 3532,
@@ -47,24 +47,24 @@
       "sha256": "2a782a3cf988efbfc1e6f3010760d132eb9ef1594458586917823a828b3a2d1c"
     },
     "owner/freqtrade/binana/durable_journal.py": {
-      "bytes": 5583,
-      "sha256": "f6d53f2601582b6fcfcb73d3da6a9b3070a593eebbed8f1c685d4ab48c62a4e2"
+      "bytes": 5779,
+      "sha256": "17677035619bc096730856219007dc94dd8eff74f7c176f61830053098e73c80"
     },
     "owner/freqtrade/binana/entry_recovery.py": {
       "bytes": 9959,
       "sha256": "3b19f82ebf149aa3df7fbe7a4c896f97d9f30f8aa59bf73ae2a5e061470f6657"
     },
     "owner/freqtrade/binana/environment.py": {
-      "bytes": 7682,
-      "sha256": "076b477006b279e4565173b4fb5f2a5a155a1aaf192b3b91236378ff72be1a46"
+      "bytes": 7924,
+      "sha256": "c006994c6b6c2c6fe5b4d80577d3da274d41cdd08cf2cc9990b9194d52c82af4"
     },
     "owner/freqtrade/binana/execution_manager.py": {
-      "bytes": 54793,
-      "sha256": "d6b36402a8768f2aeb20237a4d2f3d5b98a8acddfc2cf78c583df0288d967782"
+      "bytes": 56077,
+      "sha256": "96ad0ce177457ba4c9842e9ce269a9472e9a57a6a239b66add0fc93fc6b85179"
     },
     "owner/freqtrade/binana/market_data.py": {
-      "bytes": 7962,
-      "sha256": "afaa9d41d302b30e5875a3e1487508ff7a78dfb4b8e9ddff75e3721ef601a760"
+      "bytes": 8855,
+      "sha256": "c6683b5903b89f5f314c968410ac06c8ae2d512c6b314e3006c1b36fc6b689c0"
     },
     "owner/freqtrade/binana/operator_exit.py": {
       "bytes": 13687,
@@ -79,20 +79,20 @@
       "sha256": "33c58ca5704322ce26e4eb4bb4208c72f081ff5c41a04abf1326e541e75de199"
     },
     "owner/freqtrade/binana/protection_plan.py": {
-      "bytes": 6855,
-      "sha256": "37b0f69c6a806d11be3a25a28fc4c6c9d752edc02d6386a644cd21557a7251e2"
+      "bytes": 6892,
+      "sha256": "ed215337416f8b6513b173ce28f7276e74ccffc76a179d2755f560d595972dc1"
     },
     "owner/freqtrade/binana/quality_gate.py": {
-      "bytes": 476,
-      "sha256": "a045a9d528fd85f1dfa6dcddf0ff17312f52b265134b764bae39d905a549450d"
+      "bytes": 497,
+      "sha256": "c1143b4f199433218d8ab23e796052f137e6b0ac8592fdd976ba268fa4b1af9b"
     },
     "owner/freqtrade/binana/recovery_contract.py": {
-      "bytes": 12876,
-      "sha256": "32b4cf46685286a01f403c70c7fd1417c84390f775e4ca96acf3eccdd192a67e"
+      "bytes": 13096,
+      "sha256": "b389a76f1a469b8480a40417adc7e8a2b7c4274999ea7f405bf50c8b9e82a68b"
     },
     "owner/freqtrade/binana/registry.py": {
-      "bytes": 4087,
-      "sha256": "cec2da1736913b1370cc1e7a15679248719e1d81ff973c857ecf55ff7b12933f"
+      "bytes": 4159,
+      "sha256": "e2d0b1de98250a605ae444ab67123e358e2be5eb7cc7468be86fc5d7b2a5bc64"
     },
     "owner/freqtrade/binana/release_gate.py": {
       "bytes": 5617,
@@ -111,8 +111,8 @@
       "sha256": "ccc3a9431e5c64c3124b0e1f2377d5d87db4368d3736ca0e0423fa6230238526"
     },
     "owner/freqtrade/binana/user_stream.py": {
-      "bytes": 6794,
-      "sha256": "b6a4c15fd457b463f967b8944faa0931223a0b948d34074c19af145c6b52352c"
+      "bytes": 6854,
+      "sha256": "2406c94faa9705b480ca3d0e3fd8f849de90c17cf614a254bb78be0ad525380b"
     },
     "owner/freqtrade/binana/verified_recovery.py": {
       "bytes": 29405,
@@ -167,8 +167,8 @@
       "sha256": "ae7adcc593d5a7d9bbf1d2b0c1ccc6bafd5715a805454789b90be1aa864c017f"
     },
     "tests/test_audit_20261012.py": {
-      "bytes": 10837,
-      "sha256": "c1aa99c503c694d66aa106b0bdc835e447404710d9c479fdfd692bd2a6fa2f80"
+      "bytes": 14073,
+      "sha256": "2d57b30f1b0ca026bec9c54c3e572a1aee159be250b4ac953a544ac57ff60e76"
     },
     "tests/test_cache.py": {
       "bytes": 6728,
@@ -187,16 +187,16 @@
       "sha256": "184c55d28ce565a6cec3342faae0987ebf55a3cf3cf764930c384153125f6f83"
     },
     "tests/test_deployment_completion.py": {
-      "bytes": 5086,
-      "sha256": "f71bc46d8ef1cdb6d346eb98bc7e8dcf5844a682787f86505a1fdcac1a1b5d39"
+      "bytes": 5157,
+      "sha256": "25c25d6f17c5564b7c475f61ad1db02b59d9fc8a38a4b54464906b87a13b2a82"
     },
     "tests/test_durable_notifications.py": {
       "bytes": 1538,
       "sha256": "3a0b3ba7a849ae1bd04647b023ab6bf0877cc2f24a8a8bd9cec31863fa4e6e10"
     },
     "tests/test_engine_core.py": {
-      "bytes": 7014,
-      "sha256": "fdd4ab21964ce00bee7ad0877bbfaf6e203385d09d9e0b1681dd4ac2d06599a0"
+      "bytes": 7042,
+      "sha256": "c598737d9b489f5fb74b0d2438ed906567b79b0ca56045ed6c9f81c4ae68a237"
     },
     "tests/test_entry_reconstruction.py": {
       "bytes": 14551,
@@ -219,8 +219,8 @@
       "sha256": "55ba5eb467013628d65fe49282a232485bd3f75bbf519a3b29b0f456be6cba25"
     },
     "tests/test_final_contracts.py": {
-      "bytes": 10730,
-      "sha256": "4aa401617eb8ad71b810ab892f014080abcd124169c5556c4504da6ba7c9dd39"
+      "bytes": 10787,
+      "sha256": "9320200cdcb4cafa19d0aa09aaf8802c37610babe963ef7b5f8cac553f3e1a66"
     },
     "tests/test_freqtrade_202610_upgrade.py": {
       "bytes": 9345,
@@ -235,16 +235,16 @@
       "sha256": "3901d4b5a7cd39ddb011b175b5aac0cf627ab42cbefca9079a168cd3e2c82be2"
     },
     "tests/test_market_notional_reference.py": {
-      "bytes": 6651,
-      "sha256": "2d6d5819571f07985ef4265f9b713646b1697e8bb18a59901b4cd6d8d5bf1849"
+      "bytes": 6763,
+      "sha256": "b2ad71789a538c64973b17b08d6fbd97eb7bb27cdbe750a9887fb6efc9f31f32"
     },
     "tests/test_market_recovery_safety.py": {
-      "bytes": 14168,
-      "sha256": "382398db7b7621213d44a2144748d251be5b9c0bb8e355130d58148d0542af2c"
+      "bytes": 14196,
+      "sha256": "1ecb795d1e4d4665b57cf05ec7cea3bcab770d6f5344a98cfac4f9adb4253123"
     },
     "tests/test_operator_exit.py": {
-      "bytes": 16798,
-      "sha256": "b32d25bdb48b76a1ac73aa54d511199f8367d31641345a9589ab479d3dbf214e"
+      "bytes": 16826,
+      "sha256": "ba6d6315bbda787228826429590fca907d92827260b99603b007ec3df872d286"
     },
     "tests/test_owned_signal_replay.py": {
       "bytes": 2652,
@@ -275,8 +275,8 @@
       "sha256": "3c10dc01fecf5160f45edb821ff08b219193bf2e5a4df1950507978ba2516923"
     },
     "tests/test_partial_promotion_recovery.py": {
-      "bytes": 10725,
-      "sha256": "3df28aa78c42c3d13cacc0a1e7641e428fa5afecae33ba3dde13de3504feb78b"
+      "bytes": 10890,
+      "sha256": "13571034ecc7f2ef46e48ad158364b77c51b8ae42ead0596744c0893b5e54792"
     },
     "tests/test_private_event_ordering.py": {
       "bytes": 1992,
@@ -291,8 +291,8 @@
       "sha256": "c67548872c589c82de85f3a27724363439cc9a84116f493aae03309a55d23892"
     },
     "tests/test_r18_regressions.py": {
-      "bytes": 5406,
-      "sha256": "ac28317bbfc8f383ab44f472014c9982d55e8f3b5e3d34fbba1fc1e1956a7a22"
+      "bytes": 5424,
+      "sha256": "b682a2e57914f5e35a5332682b2e27699e14715ab6710476d04c0108b9af2dc3"
     },
     "tests/test_registry_schema.py": {
       "bytes": 1532,

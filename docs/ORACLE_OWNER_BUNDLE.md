@@ -226,4 +226,11 @@ or profitability proof by simply renaming the old backtest command.
 
 ## Host certificate maintenance
 
+The offline acceptance replay retains two owner-reviewed exceptions for Binance's
+`referencePrice` timestamp: an old timestamp and a timestamp ahead of the local
+clock. The validator checks the exchange timestamp's format and keeps the exchange
+value without applying the market snapshot's 20-second age limit. The raw audit
+receipt records these cases as REVIEW. All other unexpected reviews, failed
+assertions, incomplete suites and harness errors block the replay.
+
 The bundle includes maintenance/README.md and a non-secret Oracle host profile. Issuance and renewal require explicit host paths and Compose identity; no historical AWS path is used for the selected Oracle profile. The tools retain the existing signed acceptance and immutable-image requirements. They run only after separately authorized host acceptance. Local packaging tests do not certify a deployed host.

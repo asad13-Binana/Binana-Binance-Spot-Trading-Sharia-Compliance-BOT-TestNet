@@ -9,6 +9,7 @@ from pathlib import Path
 import re
 from threading import RLock
 from typing import Any
+from .environment import unique_json_object
 
 
 class RegistryError(RuntimeError):
@@ -71,8 +72,8 @@ class OwnerRegistry:
         if not raw:
             raise RegistryError("halal registry is empty")
         try:
-            data = json.loads(raw)
-        except (UnicodeError, json.JSONDecodeError) as exc:
+            data = json.loads(raw, object_pairs_hook=unique_json_object)
+        except (UnicodeError, ValueError) as exc:
             raise RegistryError("halal registry JSON is invalid") from exc
         assets = self._extract_assets(data)
         return assets, sha256(raw).hexdigest(), stat.st_mtime_ns

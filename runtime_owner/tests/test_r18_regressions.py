@@ -20,8 +20,8 @@ class AdmissionMarket:
 
 class BookExchange:
     def fetch_l2_order_book(self,pair,limit):
-        return {'bids':[[1.0,20.0] for _ in range(20)],
-                'asks':[[1.001,20.0] for _ in range(20)]}
+        return {'bids':[[1.0 - i * .0001, 20.0] for i in range(20)],
+                'asks':[[1.001 + i * .0001, 20.0] for i in range(20)]}
     def get_tickers(self,symbols,cached=False):
         return {symbols[0]:{'quoteVolume':10000000}}
 
@@ -82,7 +82,7 @@ class R18Regressions(unittest.TestCase):
                 'hard_max_slippage_bps':1000,'min_quote_volume_24h':1,'good_max_spread_bps':100,
                 'good_min_depth_quote':1,'good_max_slippage_bps':1000}
             svc=MarketDataService(BookExchange(),ctx,policy)
-            self.assertNotEqual(svc.refresh('ADA/USDT',quote_budget=250).state,'DANGEROUS')
+            self.assertEqual(svc.refresh('ADA/USDT',quote_budget=250).state,'GOOD')
             big=svc.refresh('ADA/USDT',quote_budget=600)
             self.assertEqual((big.state,big.reason,big.slippage_quote_budget),('DANGEROUS','INSUFFICIENT_OBSERVED_DEPTH','600'))
 

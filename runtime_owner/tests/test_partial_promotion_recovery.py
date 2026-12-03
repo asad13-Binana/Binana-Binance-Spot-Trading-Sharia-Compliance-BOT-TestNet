@@ -30,12 +30,14 @@ class Api:
                 {'filterType':'MAX_NUM_ALGO_ORDERS','maxNumAlgoOrders':100},
             ]}]}
     def publicGetAvgPrice(self, params): return {'price':'1','mins':5}
-    def publicGetReferencePrice(self, params): return {'symbol':params['symbol'],'referencePrice':None}
+    def publicGetReferencePrice(self, params): return {'symbol':params['symbol'],'referencePrice':None, 'timestamp': 1770736694138}
     def privateGetMyFilters(self, params): return {'symbolFilters':[], 'exchangeFilters':[], 'assetFilters':[]}
     def publicGetTickerPrice(self, params): return {'symbol':params['symbol'],'price':'1'}
     def privateGetOpenOrders(self, params):
         symbol = params.get('symbol', 'ADAUSDT')
-        return [{'symbol': symbol, 'orderId': row['id']} for row in self.fetch_open_orders('ADA/USDT')]
+        return [{'symbol': symbol, 'orderId': row['id'],
+                 'type': 'LIMIT_MAKER' if str(row['id']) == '23' else 'STOP_LOSS_LIMIT'}
+                for row in self.fetch_open_orders('ADA/USDT')]
     def privateGetOpenOrderList(self, params=None): return []
     def fetch_open_orders(self, pair):
         return [{'id': str(oid)} for oid in (23, 24)] if self.oco_calls else []
@@ -113,7 +115,7 @@ class Exchange:
 
 class GoodMarket:
     def refresh(self, pair, quote_budget=None):
-        return SimpleNamespace(state="GOOD", flow_status="fresh", taker_buy_ratio_60s="0.70",
+        return SimpleNamespace(state="GOOD", flow_status="fresh", sequence_book_status="fresh", taker_buy_ratio_60s="0.70",
             cvd_quote_60s="1000", best_bid="1.01", to_dict=lambda: {"state": "GOOD"})
 
 

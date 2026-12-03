@@ -22,6 +22,7 @@ RUN apt-get -o Dir::Etc::sourcelist=/tmp/debian-bookworm.sources -o Dir::Etc::so
         libgdbm6=1.23-3 libgdbm-compat4=1.23-3 libgomp1=12.2.0-14+deb12u1 \
         liblzma5=5.4.1-1+deb12u2 libreadline8=8.2-1.3 libssl3=3.0.22-1~deb12u2 \
         libzstd1=1.5.4+dfsg2-5+deb12u1 zlib1g \
+        ca-certificates=20250419~deb12u2 tzdata=2026f-0+deb12u1 \
     && rm -rf /var/lib/apt/lists/*
 COPY requirements.services.lock requirements.build.lock /app/
 RUN python -m pip install --no-cache-dir --no-deps --require-hashes --only-binary=:all: -r requirements.build.lock \

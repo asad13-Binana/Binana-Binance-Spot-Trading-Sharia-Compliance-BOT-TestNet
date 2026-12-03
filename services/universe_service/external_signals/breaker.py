@@ -12,6 +12,7 @@ Retry-After or auth cool-down. Unreadable persisted state fails CLOSED (the
 breaker opens for one full cool-down rather than trusting a corrupt file).
 """
 import logging
+import math
 import time
 from pathlib import Path
 
@@ -47,15 +48,16 @@ class CircuitBreaker:
         try:
             if not isinstance(state, dict):
                 raise ValueError('not a dict')
-            failures = int(state.get('failures', 0))
-            open_until = float(state.get('open_until_epoch', 0.0))
-            if failures < 0 or failures > 1_000_000:
+            failures = state.get('failures')
+            open_until = state.get('open_until_epoch')
+            if type(failures) is not int or not 0 <= failures <= 1_000_000:
                 raise ValueError('failures out of range')
-            if open_until > now + _MAX_PERSISTED_OPEN_SECONDS:
-                raise ValueError('open_until too far in the future')
+            if (type(open_until) not in (float, int) or not math.isfinite(open_until)
+                    or not 0 <= open_until <= now + _MAX_PERSISTED_OPEN_SECONDS):
+                raise ValueError('open_until out of range')
             self._failures = failures
             self._open_until = max(0.0, open_until)
-        except (TypeError, ValueError) as exc:
+        except (TypeError, ValueError, OverflowError) as exc:
             # Unreadable throttle state fails CLOSED: open for one cool-down
             # instead of trusting memory that a cool-down never existed.
             self._failures = self.failure_threshold

@@ -128,8 +128,15 @@ class DepthBook:
         if valid:
             bids = sorted(self.bids.items(), reverse=True)[:20]
             asks = sorted(self.asks.items())[:20]
-            b = sum(p*q for p, q in bids)
-            a = sum(p*q for p, q in asks)
+            try:
+                b = sum(p*q for p, q in bids)
+                a = sum(p*q for p, q in asks)
+                imbalance = (b-a)/(b+a)
+                if not all(value.is_finite() for value in (b, a, imbalance)):
+                    raise ArithmeticError
+            except ArithmeticError:
+                self.reset('INVALID_DEPTH_ARITHMETIC')
+                return self.view(now, max_age_ms)
             result.update(bid_depth_20_quote=str(b), ask_depth_20_quote=str(a),
-                imbalance_20_quote=str((b-a)/(b+a)), best_bid=str(bids[0][0]), best_ask=str(asks[0][0]))
+                imbalance_20_quote=str(imbalance), best_bid=str(bids[0][0]), best_ask=str(asks[0][0]))
         return result

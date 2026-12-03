@@ -30,7 +30,7 @@ class MarketRecovery(unittest.TestCase):
         self.api.publicGetTickerBookTicker = Mock(return_value={
             'symbol': 'ADAUSDT', 'bidPrice': bid, 'askPrice': bid})
         self.api.publicGetReferencePrice = Mock(return_value={
-            'symbol': 'ADAUSDT', 'referencePrice': reference})
+            'symbol': 'ADAUSDT', 'referencePrice': reference, 'timestamp': 1770736694138})
         self.api.publicGetAvgPrice = Mock(return_value={'mins': 5, 'price': bid})
 
     def reconcile(self):

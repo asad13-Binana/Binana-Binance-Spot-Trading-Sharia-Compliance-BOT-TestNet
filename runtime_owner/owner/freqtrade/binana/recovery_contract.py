@@ -99,6 +99,8 @@ def verify_child(order, *, order_id, client_id, pair, side="sell"):
     filled, amount = dec(order.get("filled")), dec(order.get("amount"))
     if amount <= 0 or not 0 <= filled <= amount:
         raise RecoveryBlocked("CHILD_QUANTITY_INVALID")
+    if (order["status"] == "closed" and filled != amount) or (order["status"] == "open" and filled == amount):
+        raise RecoveryBlocked("CHILD_STATUS_QUANTITY_MISMATCH")
     if order.get("remaining") is not None and dec(order["remaining"]) != amount - filled:
         raise RecoveryBlocked("CHILD_REMAINING_MISMATCH")
     if order.get("cost") is not None:
@@ -175,7 +177,8 @@ def native_exit_working(tp, sl, quantity, *, plan=None, order_list_id=None):
     _protection_geometry(tp,sl,plan,order_list_id)
     raw=active.get('info') or {}; inactive=other.get('info') or {}
     if (raw.get('status') not in {'NEW','PARTIALLY_FILLED'} or inactive.get('status')!='CANCELED'
-            or raw.get('isWorking') is not True or int(raw.get('workingTime',-1))<0
+            or raw.get('isWorking') is not True
+            or type(raw.get('workingTime')) is not int or raw['workingTime'] < 0
             or dec(other.get('filled',0))!=0):
         return False
     if role=='tp' and dec(active.get('filled',0))<=0:

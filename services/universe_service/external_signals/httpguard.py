@@ -13,6 +13,7 @@ by the enrichment orchestrator and its credit cost is booked after the fact
 (V102-REM-003).
 """
 import logging
+import math
 
 import requests
 
@@ -31,6 +32,8 @@ def _retry_after_seconds(response) -> float:
     try:
         value = float(raw)
     except (TypeError, ValueError):
+        return RETRY_AFTER_DEFAULT_SECONDS
+    if not math.isfinite(value):
         return RETRY_AFTER_DEFAULT_SECONDS
     return min(max(value, 1.0), RETRY_AFTER_MAX_SECONDS)
 

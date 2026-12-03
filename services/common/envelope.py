@@ -27,6 +27,7 @@ from a read-only mount.
 """
 import hashlib
 import hmac
+import math
 import json
 import os
 import secrets
@@ -155,6 +156,8 @@ def verify_envelope(envelope, *, purpose: str, expected_producers,
         expires_at = float(envelope['expires_at'])
     except Exception as exc:
         raise EnvelopeError('malformed envelope timestamps') from exc
+    if not all(math.isfinite(value) for value in (created_at, expires_at, current)) or expires_at < created_at:
+        raise EnvelopeError('invalid envelope validity interval')
     if created_at > current + max_future_skew:
         raise EnvelopeError('envelope created_at is in the future')
     if current > expires_at:

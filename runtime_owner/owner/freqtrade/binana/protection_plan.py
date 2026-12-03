@@ -50,6 +50,8 @@ class ProtectionPlan:
     estimated_exit_fee_fraction: Decimal
 
     def ensure_sell_geometry(self) -> None:
+        if self.estimated_exit_fee_fraction < 0:
+            raise ProtectionPlanError("estimated exit fee must not assume a rebate")
         if self.quantity <= 0 or self.reference_price <= 0:
             raise ProtectionPlanError("quantity/reference must be positive")
         if self.tp_price <= self.reference_price:
@@ -70,8 +72,6 @@ def provisional_plan(*, intent_id: str, pair: str, quantity: Any, entry_limit: A
                      stop_limit_buffer_fraction: Any, estimated_exit_fee_fraction: Any = "0") -> ProtectionPlan:
     q=D(quantity); entry=D(entry_limit); tick=D(tick_size)
     target=D(target_fraction); stop=D(stop_fraction); buffer=D(stop_limit_buffer_fraction); fee=D(estimated_exit_fee_fraction)
-    if fee < 0:
-        raise ProtectionPlanError("estimated exit fee must not assume a rebate")
     if not (Decimal("0") < stop < Decimal("1") and Decimal("0") < target < Decimal("1")):
         raise ProtectionPlanError("target/stop fractions must be in (0,1)")
     if not (Decimal("0") <= buffer < stop):

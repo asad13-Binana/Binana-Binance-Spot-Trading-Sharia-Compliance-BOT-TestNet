@@ -5,6 +5,7 @@ from datetime import datetime, timezone
 from decimal import Decimal, ROUND_DOWN, ROUND_UP
 from hashlib import sha256
 import json
+import math
 from pathlib import Path
 from typing import Any
 
@@ -620,24 +621,33 @@ class BinanaExecutionManager(OperatorExit, ClosedRecovery, RetainedInventory, Ca
         status = str(row.get('status', 'NEW')).upper()
         if status not in status_map:
             raise AdmissionRejected('ENTRY_WORKING_STATUS_UNVERIFIED')
-        if status == 'FILLED':
-            try:
-                actual_amount = Decimal(str(row['origQty']))
-                filled = Decimal(str(row['executedQty']))
-                cost = Decimal(str(row['cummulativeQuoteQty']))
-                if not all(value.is_finite() for value in (actual_amount, filled, cost)):
-                    raise ValueError
-                if filled != actual_amount or actual_amount != amount or filled <= 0 or cost <= 0:
-                    raise ValueError
-            except (ArithmeticError, ValueError, KeyError) as exc:
-                raise AdmissionRejected('ENTRY_FILLED_REPORT_UNVERIFIED') from exc
-        else:
-            filled=Decimal(str(row.get('executedQty','0'))); cost=Decimal(str(row.get('cummulativeQuoteQty','0')))
-        avg=(cost/filled) if filled>0 and cost>0 else None
+        try:
+            actual_amount = Decimal(str(row.get('origQty', amount)))
+            reported_price = Decimal(str(row.get('price', price)))
+            filled = Decimal(str(row.get('executedQty', 0)))
+            cost = Decimal(str(row.get('cummulativeQuoteQty', 0)))
+            if not all(math.isfinite(float(v)) for v in (actual_amount, reported_price, filled, cost)):
+                raise ValueError
+            if actual_amount != amount or amount <= 0 or reported_price <= 0 or not 0 <= filled <= amount:
+                raise ValueError
+            if cost < 0 or (filled == 0) != (cost == 0):
+                raise ValueError
+            if status in {'NEW', 'PENDING_NEW', 'REJECTED'} and filled:
+                raise ValueError
+            if status == 'FILLED' and ('origQty' not in row or filled != amount):
+                raise ValueError
+            if status == 'PARTIALLY_FILLED' and not 0 < filled < amount:
+                raise ValueError
+            avg = cost / filled if filled else None
+            if avg is not None and not math.isfinite(float(avg)):
+                raise ValueError
+        except (ArithmeticError, ValueError) as exc:
+            reason = 'ENTRY_FILLED_REPORT_UNVERIFIED' if status == 'FILLED' else 'ENTRY_WORKING_REPORT_UNVERIFIED'
+            raise AdmissionRejected(reason) from exc
         oid=row.get('orderId')
         if oid is None: raise AdmissionRejected('OTOCO_RESPONSE_MISSING_WORKING_ORDER')
         return {'id':str(oid),'clientOrderId':client_id,'symbol':pair,'status':status_map[status],
-                'side':'buy','type':'limit','price':float(Decimal(str(row.get('price',price)))),'amount':float(Decimal(str(row.get('origQty',amount)))),
+                'side':'buy','type':'limit','price':float(reported_price),'amount':float(actual_amount),
                 'filled':float(filled),'remaining':float(max(Decimal('0'),amount-filled)),'cost':float(cost),'average':float(avg) if avg is not None else None,
                 'timestamp':row.get('transactTime') or response.get('transactionTime'),'info':row}
 
@@ -659,8 +669,11 @@ class BinanaExecutionManager(OperatorExit, ClosedRecovery, RetainedInventory, Ca
                         'symbol': pair.replace('/', ''), 'orderId': int(order_id), 'fromId': 0, 'limit': 1000})
                     if not isinstance(raw, list) or raw:
                         raise AdmissionRejected('RAW_FILL_HISTORY_CONFLICT')
-                ids=[int(row['id']) for row in page]
-                if ids and (ids != sorted(ids) or max(ids)<cursor):
+                from .recovery_contract import exchange_id
+                ids = [int(exchange_id(row['id'])) for row in page]
+                if any(str(row['id']) != str(identity) for row, identity in zip(page, ids)):
+                    raise AdmissionRejected('INVALID_FILL_EXECUTION_ID')
+                if ids and (ids != sorted(ids) or min(ids)<cursor):
                     raise AdmissionRejected('FILL_HISTORY_CURSOR_STALLED')
                 trades.extend(page)
                 if len(page)<1000:
@@ -694,24 +707,35 @@ class BinanaExecutionManager(OperatorExit, ClosedRecovery, RetainedInventory, Ca
             if (not all(n.is_finite() for n in (amount,quote,fee_amount))
                     or amount<=0 or quote<=0 or fee_amount<0 or not fee.get('currency')):
                 raise AdmissionRejected('INVALID_FILL_ECONOMICS')
-            signature=(amount,quote,fee.get('currency'),fee_amount,row.get('timestamp'))
+            price = Decimal(str(row['price'])) if row.get('price') is not None else quote / amount
+            if not price.is_finite() or price <= 0:
+                raise AdmissionRejected('INVALID_FILL_PRICE')
+            stamp = row.get('timestamp')
+            if stamp is not None and (type(stamp) is not int or not 0 <= stamp <= 2**63-1):
+                raise AdmissionRejected('INVALID_FILL_TIMESTAMP')
+            signature=(amount,quote,fee.get('currency'),fee_amount,stamp,price)
             if identity in seen:
                 if seen[identity] != signature:
                     raise AdmissionRejected('CONFLICTING_EXECUTION_REPLAY')
                 continue
             seen[identity]=signature
-            self._verified_order_fills.append(row)
             total += amount
-            price=row.get('price') or ((quote/amount) if quote>0 else None)
+        verified = {}
+        for row in trades:
+            identity = str(row['id'])
+            if identity in verified:
+                continue
+            verified[identity] = row
+            amount,quote,fee_asset,fee_amount,stamp,price = seen[identity]
             trade_id=identity
             fill_key=sha256(f"{self.scope_id}|{pair}|{order_id}|{identity}".encode()).hexdigest()
             legacy_keys=[sha256(f"{scope}|{pair}|{order_id}|{identity}".encode()).hexdigest() for scope in self.legacy_scope_ids]
             self.store.record_fill(fill_key=fill_key,legacy_fill_keys=legacy_keys,scope_id=self.scope_id,intent_id=intent_id,pair=pair,
                 order_id=str(order_id),side=side.upper(),base_qty=str(amount),quote_qty=str(quote),
-                average_price=str(price) if price is not None else None,fee_asset=fee.get('currency'),
-                fee_amount=str(fee.get('cost')) if fee.get('cost') is not None else None,
-                occurred_ts=(float(row.get('timestamp'))/1000 if row.get('timestamp') else None),raw=row,
+                average_price=str(price),fee_asset=fee_asset,fee_amount=str(fee_amount),
+                occurred_ts=(stamp/1000 if stamp is not None else None),raw=row,
                 exchange_trade_id=trade_id,source_kind='exchange_trade')
+        self._verified_order_fills = list(verified.values())
         return total
 
     @staticmethod
@@ -743,8 +767,9 @@ class BinanaExecutionManager(OperatorExit, ClosedRecovery, RetainedInventory, Ca
         snap=self.market_data.refresh(trade.pair, quote_budget=Decimal(str(getattr(trade,'stake_amount',None) or self.config.get('stake_amount',250))))
         if snap.state!='GOOD' or snap.flow_status!='fresh' or snap.taker_buy_ratio_60s is None: return None
         policy=self.config['binana'].get('flow_policy',{})
-        if Decimal(snap.taker_buy_ratio_60s)<Decimal(str(policy.get('promote_buy_ratio',0.58))): return None
-        if Decimal(snap.cvd_quote_60s or '0')<=0: return None
+        from .quality_gate import bullish_flow_reason
+        if getattr(snap, 'sequence_book_status', None) != 'fresh' or bullish_flow_reason(snap, {'normal_buy_ratio': policy.get('promote_buy_ratio', 0.58)}):
+            return None
         market=Decimal(snap.best_bid or '0'); entry=Decimal(str(trade.open_rate or 0))
         if market<=0 or entry<=0: return None
         profit=(market-entry)/entry
@@ -761,7 +786,7 @@ class BinanaExecutionManager(OperatorExit, ClosedRecovery, RetainedInventory, Ca
             delta=positive_integer(cfg['trailing_delta_bips'])
             newplan=trailing_plan(fixed,market_price=market,trailing_delta_bips=delta,
                                   min_bips=min_b,max_bips=max_b,generation=2)
-        except ProtectionPlanError:
+        except (ProtectionPlanError, AdmissionRejected, OrderListError):
             return None
         # Reject a presently invalid replacement while the original OCO still
         # protects the position. Submission repeats preflight after cancellation

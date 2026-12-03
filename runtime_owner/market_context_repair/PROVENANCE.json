@@ -3,7 +3,7 @@
   "files": {
     "analytics.py": {
       "original_sha256": "1d0a891ed70d360bf1305f6a781d32afad145922fb1cf997e2d7ffb7c7f8767b",
-      "sha256": "ba6688a7b72a4591d01ccef9104a765d34ac58229d7c2bd9bb0f9bbd8fded04f"
+      "sha256": "5266a3d3fce656aaa4c7c12da8eeacdcb1f4e5bb42430a50415ff1e858bc5f35"
     },
     "service.py": {
       "original_sha256": "0ba25107c84caec129aeac1a67773485e84a6f694c8910bdd3752ca241a84008",
@@ -15,11 +15,11 @@
     },
     "l2_book.py": {
       "original_sha256": "882a9ae6848227728fcf3a08f94280f26ba0c2d68a08e5af7ab56aefb8134d35",
-      "sha256": "882a9ae6848227728fcf3a08f94280f26ba0c2d68a08e5af7ab56aefb8134d35"
+      "sha256": "7ecd96feaa319fcf8109cefa039b3383beaa732eb11b62e960509297544e0773"
     },
     "l2_collector.py": {
       "original_sha256": "103a4da5186cc36454d79982289f075176b2ec8b1b3d59baafe9c9c7af60f36d",
-      "sha256": "103a4da5186cc36454d79982289f075176b2ec8b1b3d59baafe9c9c7af60f36d"
+      "sha256": "8aa7749351fb2d0c3254544f4c0395ce37d475f530808e1924c8625fff1869c6"
     }
   }
 }

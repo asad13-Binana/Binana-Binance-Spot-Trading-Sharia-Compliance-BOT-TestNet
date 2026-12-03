@@ -13,7 +13,7 @@ class MarketNotionalReference(unittest.TestCase):
     def fixture(self, reference='100', average='100', last='100', minutes=5):
         self.public = SimpleNamespace(
             publicGetReferencePrice=Mock(return_value={
-                'symbol': 'ADAUSDT', 'referencePrice': reference}),
+                'symbol': 'ADAUSDT', 'referencePrice': reference, 'timestamp': 1770736694138}),
             publicGetAvgPrice=Mock(return_value={'mins': minutes, 'price': average}),
             publicGetTickerPrice=Mock(return_value={'symbol': 'ADAUSDT', 'price': last}),
         )
@@ -99,9 +99,9 @@ class MarketNotionalReference(unittest.TestCase):
         self.public.publicGetAvgPrice.assert_not_called()
 
     def test_invalid_reference_identity_or_value_blocks_without_fallback(self):
-        for response in ({'symbol': 'OTHER', 'referencePrice': '100'},
-                         {'symbol': 'ADAUSDT', 'referencePrice': '0'},
-                         {'symbol': 'ADAUSDT', 'referencePrice': 'NaN'}):
+        for response in ({'symbol': 'OTHER', 'referencePrice': '100', 'timestamp': 1770736694138},
+                         {'symbol': 'ADAUSDT', 'referencePrice': '0', 'timestamp': 1770736694138},
+                         {'symbol': 'ADAUSDT', 'referencePrice': 'NaN', 'timestamp': 1770736694138}):
             with self.subTest(response=response):
                 quantity = self.fixture()
                 self.public.publicGetReferencePrice.return_value = response

@@ -185,7 +185,12 @@ class SpotMicrostructureAnalytics:
                 raise MarketDataError(
                     "aggTrade event timestamp is stale or in the future"
                 )
-            quote = price * quantity
+            try:
+                quote = price * quantity
+            except ArithmeticError as exc:
+                raise MarketDataError("unrepresentable aggregate trade quote") from exc
+            if not quote.is_finite() or quote <= 0:
+                raise MarketDataError("invalid aggregate trade quote")
             with self._lock:
                 state = self._state(symbol)
                 if state.last_agg_id is not None and aggregate_id <= state.last_agg_id:

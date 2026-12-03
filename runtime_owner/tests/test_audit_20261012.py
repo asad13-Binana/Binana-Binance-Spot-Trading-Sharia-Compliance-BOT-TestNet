@@ -24,12 +24,12 @@ def plan():
 class ReferenceContracts(unittest.TestCase):
     def api(self):
         api = FakeApi()
-        api.publicGetReferencePrice = lambda p: {'symbol':'ADAUSDT','referencePrice':'1'}
+        api.publicGetReferencePrice = lambda p: {'symbol':'ADAUSDT','referencePrice':'1', 'timestamp': 1770736694138}
         api.publicGetAvgPrice = lambda p: {'price':'1','mins':5}
         return api
 
     def test_active_reference_rejects_avg_permitted_price(self):
-        api=self.api(); api.publicGetReferencePrice=lambda p:{'symbol':'ADAUSDT','referencePrice':'10'}
+        api=self.api(); api.publicGetReferencePrice=lambda p:{'symbol':'ADAUSDT','referencePrice':'10', 'timestamp': 1770736694138}
         with self.assertRaises(OrderListError): BinanceOrderLists(api).preflight(plan())
 
     def test_active_reference_does_not_require_average(self):
@@ -43,20 +43,29 @@ class ReferenceContracts(unittest.TestCase):
         api.publicGetReferencePrice=unavailable
         with self.assertRaises(OrderListError): BinanceOrderLists(api).preflight(plan())
 
+    def test_set_and_cleared_reference_require_an_integer_timestamp(self):
+        for price in ('1', None):
+            for stamp in ({}, {'timestamp': None}, {'timestamp': False}, {'timestamp': -1},
+                          {'timestamp': 1.5}, {'timestamp': '1000'}, {'timestamp': float('inf')}):
+                api = self.api()
+                api.publicGetReferencePrice = lambda p: {'symbol': 'ADAUSDT', 'referencePrice': price, **stamp}
+                with self.subTest(price=price, stamp=stamp), self.assertRaisesRegex(OrderListError, 'timestamp'):
+                    BinanceOrderLists(api).preflight(plan())
+
     def test_wrong_symbol_or_invalid_reference_is_not_absence(self):
-        for response in [{}, {'symbol':'OTHER','referencePrice':'1'},
-                         {'symbol':'ADAUSDT','referencePrice':'NaN'},
-                         {'symbol':'ADAUSDT','referencePrice':'0'}]:
+        for response in [{}, {'symbol':'OTHER','referencePrice':'1', 'timestamp': 1770736694138},
+                         {'symbol':'ADAUSDT','referencePrice':'NaN', 'timestamp': 1770736694138},
+                         {'symbol':'ADAUSDT','referencePrice':'0', 'timestamp': 1770736694138}]:
             api=self.api(); api.publicGetReferencePrice=lambda p:response
             with self.subTest(response=response),self.assertRaises(OrderListError):
                 BinanceOrderLists(api).preflight(plan())
 
     def test_null_reference_with_matching_average_window(self):
-        api=self.api(); api.publicGetReferencePrice=lambda p:{'symbol':'ADAUSDT','referencePrice':None}
+        api=self.api(); api.publicGetReferencePrice=lambda p:{'symbol':'ADAUSDT','referencePrice':None, 'timestamp': 1770736694138}
         BinanceOrderLists(api).preflight(plan())
 
     def test_fallback_wrong_average_window_is_blocked(self):
-        api=self.api(); api.publicGetReferencePrice=lambda p:{'symbol':'ADAUSDT','referencePrice':None}
+        api=self.api(); api.publicGetReferencePrice=lambda p:{'symbol':'ADAUSDT','referencePrice':None, 'timestamp': 1770736694138}
         api.publicGetAvgPrice=lambda p:{'price':'1','mins':1}
         with self.assertRaises(OrderListError): BinanceOrderLists(api).preflight(plan())
 
@@ -155,6 +164,45 @@ class AccountAndMarketAdmission(unittest.TestCase):
         api.publicGetTickerPrice=lambda p:{'symbol':'ADAUSDT','price':'1'}
         api.publicGetTickerBookTicker=lambda p:{'symbol':'ADAUSDT','bidPrice':'1','askPrice':'1.001'}
         return api
+
+    def test_price_rule_distinguishes_omission_from_explicit_zero(self):
+        for key in ('minPrice', 'maxPrice', 'tickSize'):
+            api = self.api()
+            rule = dict(filterType='PRICE_FILTER', minPrice='0', maxPrice='0', tickSize='0')
+            api.privateGetMyFilters = lambda p: {'symbolFilters': [rule], 'exchangeFilters': [], 'assetFilters': []}
+            with self.subTest(key=key):
+                BinanceOrderLists(api).preflight(plan())
+                del rule[key]
+                with self.assertRaisesRegex(OrderListError, 'PRICE_FILTER'):
+                    BinanceOrderLists(api).preflight(plan())
+
+    def test_both_notional_minima_apply_to_stop_limit(self):
+        api = self.api()
+        rule = {'filterType': 'MIN_NOTIONAL', 'minNotional': '9'}
+        api.privateGetMyFilters = lambda p: {'symbolFilters': [rule], 'exchangeFilters': [], 'assetFilters': []}
+        BinanceOrderLists(api).preflight(plan(), otoco=True)
+        rule['minNotional'] = '10'
+        with self.assertRaisesRegex(OrderListError, 'MIN_NOTIONAL stop-limit'):
+            BinanceOrderLists(api).preflight(plan(), otoco=True)
+
+    def test_position_validates_components_before_aggregation(self):
+        api = self.api()
+        rule = {'filterType': 'MAX_POSITION', 'maxPosition': '100'}
+        api.privateGetMyFilters = lambda p: {'symbolFilters': [rule], 'exchangeFilters': [], 'assetFilters': []}
+        for free, locked, orig, executed, accepted in [
+                ('70', '9', '12', '1', True), ('70', '10', '12', '1', False),
+                ('-1', '10', '10', '0', False), ('10', '-1', '10', '0', False),
+                ('0', '0', '10', '11', False), ('0', '0', '-1', '0', False),
+                ('0', '0', '10', '-1', False)]:
+            api.privateGetAccount = lambda p: {'balances': [{'asset': 'ADA', 'free': free, 'locked': locked}]}
+            api.privateGetOpenOrders = lambda p: [
+                {'symbol': 'ADAUSDT', 'type': 'LIMIT', 'orderId': 1, 'side': 'BUY', 'origQty': orig, 'executedQty': executed}]
+            with self.subTest(free=free, locked=locked, original=orig, executed=executed):
+                if accepted:
+                    BinanceOrderLists(api).preflight(plan(), otoco=True)
+                else:
+                    with self.assertRaisesRegex(OrderListError, 'MAX_POSITION'):
+                        BinanceOrderLists(api).preflight(plan(), otoco=True)
 
     def test_account_asset_limit_blocks_before_submission(self):
         api=self.api()
