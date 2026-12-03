@@ -361,7 +361,7 @@
       "size": 1781
     },
     "docs/audit/FILE_REVIEW_LEDGER.csv": {
-      "sha256": "ca6f582bc68ad53a0f47e34826ee6e70c7037dbeac1122dcb7bc02e0802e2f78",
+      "sha256": "4e894674bd83ef02f7d3e657e9345136962a2d4c123c8da4c801fd4a3181a492",
       "size": 96263
     },
     "docs/audit/FINAL_AUDIT_REPORT.md": {
@@ -1977,8 +1977,8 @@
       "size": 8467
     },
     "tests/acceptance_audit/run_extended.py": {
-      "sha256": "c147a4c10753eb73b7a0356fc60da6a406141a6aa5190cf127df588b8ff3d2f4",
-      "size": 33995
+      "sha256": "e8c57361ba8ecf077df5d878fa14843a97e83381b4351e6f61afea8211603be5",
+      "size": 34027
     },
     "tests/acceptance_audit/run_followup.py": {
       "sha256": "e218f8d89c8a17b5fdf22550123b7666818459ddc013bc6527ae906be6981395",

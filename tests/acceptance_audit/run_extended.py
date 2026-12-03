@@ -299,8 +299,9 @@ for idx,seed in enumerate(SEEDS):
         f=[{'filterType':'LOT_SIZE','stepSize':str(step),'minQty':str(low),'maxQty':str(high)},{'filterType':'NOTIONAL','minNotional':str(minn),'maxNotional':str(maxn)}]
         rounded_units=q_units//step_units*step_units;prod=rounded_units*px_units
         expected='NON_EXECUTABLE_DUST_MIN_QTY' if rounded_units==0 or rounded_units<low_units else ('NON_EXECUTABLE_DUST_MIN_NOTIONAL' if prod<min_cents*100 else ('BLOCK' if rounded_units>hi_units or prod>max_cents*100 else 'EXECUTABLE'))
-        ok,v=attempt(lambda:classify_executability(qty,px,f));match=(not ok and v['exception']=='RecoveryBlocked') if expected=='BLOCK' else ok and v==(expected,D(rounded_units)/100)
-        record(rname,'lot_notional_integer_oracle',f'{i}:{q_units},{step_units},{low_units},{hi_units},{px_units},{min_cents},{max_cents}',expected,v,match)
+        ok,v=attempt(lambda:classify_executability(qty,px,f))
+        matches_expected = (not ok and v['exception']=='RecoveryBlocked') if expected=='BLOCK' else ok and v==(expected,D(rounded_units)/100)
+        record(rname,'lot_notional_integer_oracle',f'{i}:{q_units},{step_units},{low_units},{hi_units},{px_units},{min_cents},{max_cents}',expected,v,matches_expected)
     for i in range(1500):
         # Residual reservation never exceeds verified ownership; valid economic
         # domain deliberately excludes contradictory historical amounts.
