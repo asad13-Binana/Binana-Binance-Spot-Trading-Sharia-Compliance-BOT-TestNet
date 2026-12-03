@@ -30,7 +30,7 @@ class Api:
                 {'filterType':'MAX_NUM_ALGO_ORDERS','maxNumAlgoOrders':100},
             ]}]}
     def publicGetAvgPrice(self, params): return {'price':'1','mins':5}
-    def publicGetReferencePrice(self, params): return {'symbol':params['symbol'],'referencePrice':None}
+    def publicGetReferencePrice(self, params): return {'symbol':params['symbol'],'referencePrice':None, 'timestamp': 1770736694138}
     def privateGetMyFilters(self, params): return {'symbolFilters':[], 'exchangeFilters':[], 'assetFilters':[]}
     def publicGetTickerBookTicker(self, params): return {'symbol':params['symbol'],'bidPrice':'1','askPrice':'1.001'}
     def publicGetTickerPrice(self, params): return {'symbol':params['symbol'],'price':'1'}
@@ -73,7 +73,7 @@ class Exchange:
 
 class GoodMarket:
     def refresh(self,pair,quote_budget=None):
-        return SimpleNamespace(state='GOOD',flow_status='fresh',taker_buy_ratio_60s='0.70',cvd_quote_60s='1000',best_bid='1.01',to_dict=lambda:{'state':'GOOD'})
+        return SimpleNamespace(state='GOOD',flow_status='fresh',sequence_book_status='fresh',taker_buy_ratio_60s='0.70',cvd_quote_60s='1000',best_bid='1.01',to_dict=lambda:{'state':'GOOD'})
 
 def cfg(td, registry):
     return {'binana':{'enabled':True,'environment':'testnet','spot_only':True,'allow_live':False,'single_halal_decision':True,

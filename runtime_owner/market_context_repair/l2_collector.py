@@ -1,7 +1,7 @@
 """One bounded public REST snapshot worker for multiplexed Spot depth streams."""
 import threading
 import time
-from .l2_book import DepthBook
+from .l2_book import DepthBook, integer
 
 
 class DepthCollector:
@@ -24,9 +24,9 @@ class DepthCollector:
             book=self.books.get(payload.get('s'))
             if book is None:return False
             try:
-                age=time.time()*1000-int(payload['E'])
+                age=time.time()*1000-integer(payload['E'])
                 if not -1000<=age<=5000:raise ValueError('depth event stale')
-            except (ValueError,TypeError,KeyError):
+            except (ValueError,TypeError,KeyError,ArithmeticError):
                 book.reset('DEPTH_EVENT_TIME_INVALID');return False
             return book.delta(payload,now)
 

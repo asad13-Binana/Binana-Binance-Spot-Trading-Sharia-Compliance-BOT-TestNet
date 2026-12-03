@@ -73,6 +73,9 @@ def project(con,path,after_append=None):
         con.execute("BEGIN IMMEDIATE")
         try:
             seq,offset=con.execute("SELECT seq,offset FROM projection WHERE singleton=1").fetchone()
+            if offset and (not path.exists() or path.stat().st_size < offset):
+                con.execute("UPDATE projection SET seq=0,offset=0 WHERE singleton=1")
+                seq,offset=0,0
             rows=con.execute("SELECT seq,payload FROM lifecycle_events WHERE seq>? ORDER BY seq LIMIT 500",(seq,)).fetchall()
             if not rows:
                 con.commit();return

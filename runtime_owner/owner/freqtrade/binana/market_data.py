@@ -12,6 +12,20 @@ from typing import Any
 D=Decimal
 
 
+def _book_levels(rows, *, bids):
+    if not isinstance(rows, (list, tuple)) or not rows:
+        raise ValueError("missing book levels")
+    levels = []
+    for raw_price, raw_quantity in rows:
+        price, quantity = D(str(raw_price)), D(str(raw_quantity))
+        if not all(value.is_finite() and value > 0 for value in (price, quantity)):
+            raise ValueError("invalid book level")
+        if levels and (price >= levels[-1][0] if bids else price <= levels[-1][0]):
+            raise ValueError("unordered book levels")
+        levels.append((price, quantity))
+    return levels
+
+
 def _walk(levels, *, quote_budget: Decimal | None = None, base_qty: Decimal | None = None):
     quote=D("0"); base=D("0"); first=None
     for raw_p, raw_q in levels:
@@ -100,8 +114,10 @@ class MarketDataService:
             execution_public=getattr(api,'binana_execution_public',getattr(api,'binana_testnet_public',None))
             book=(execution_public.publicGetDepth({'symbol':pair.replace('/',''),'limit':20})
                   if execution_public is not None else self.exchange.fetch_l2_order_book(pair,20))
-            bids=book.get('bids') or []; asks=book.get('asks') or []
-            if not bids or not asks: raise ValueError('empty book')
+            bids = _book_levels(book.get('bids'), bids=True)
+            asks = _book_levels(book.get('asks'), bids=False)
+            if bids[0][0] >= asks[0][0]:
+                raise ValueError('locked or crossed book')
             best_bid=D(str(bids[0][0])); best_ask=D(str(asks[0][0])); mid=(best_bid+best_ask)/2
             spread=(best_ask-best_bid)/mid*D('10000') if mid else None
             bid_depth=sum(D(str(p))*D(str(q)) for p,q,*_ in bids[:20])
@@ -111,6 +127,8 @@ class MarketDataService:
             ticker=(self.exchange.get_tickers(symbols=[pair], cached=False).get(pair) or {})
             qv=ticker.get('quoteVolume') or (ticker.get('info') or {}).get('quoteVolume')
             qv=D(str(qv)) if qv is not None else None
+            if qv is not None and (not qv.is_finite() or qv < 0):
+                raise ValueError('invalid quote volume')
             flow=ctx.get('spot_aggressive_flow') or {}
             ratio=flow.get('taker_buy_ratio_60s'); cvd=flow.get('cvd_quote_60s')
             depth_context=ctx.get('l2_order_book') or {}
@@ -137,4 +155,7 @@ class MarketDataService:
 
     def get(self,pair: str,max_age_seconds: float=20) -> MarketSnapshot | None:
         s=self.cache.get(pair)
-        return s if s and time()-s.created_ts<=max_age_seconds else None
+        if s is None:
+            return None
+        age = time() - s.created_ts
+        return s if math.isfinite(age) and 0 <= age <= max_age_seconds else None

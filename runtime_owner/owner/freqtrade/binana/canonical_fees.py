@@ -68,13 +68,22 @@ def receipt(pair, order, executions):
         if prior is not None and prior != value:
             raise FeeEvidenceError('CONFLICTING_EXECUTION_REPLAY')
         fills[value['id']] = value
-    if abs(sum((number(f['quantity']) for f in fills.values()), ZERO)-number(order.get('filled'))) > EPSILON:
-        raise FeeEvidenceError('EXECUTION_QUANTITY_INCOMPLETE')
+    amount = number(order.get('amount'))
+    filled = number(order.get('filled'))
+    quantity = sum((number(f['quantity']) for f in fills.values()), ZERO)
+    _verify_quantity(amount, filled, quantity)
     if abs(sum((number(f['quote']) for f in fills.values()), ZERO)-number(order.get('cost'))) > EPSILON:
         raise FeeEvidenceError('EXECUTION_COST_INCOMPLETE')
     return {'id':order_id,'client_id':order['clientOrderId'],'side':side,
-            'amount':str(number(order.get('amount'))), 'created':str(number(order.get('timestamp'))),
+            'amount':str(amount), 'created':str(number(order.get('timestamp'))),
             'fills':fills}
+
+
+def _verify_quantity(amount, filled, quantity):
+    if amount == 0 or max(filled, quantity) > amount:
+        raise FeeEvidenceError('EXECUTION_QUANTITY_OUT_OF_BOUNDS')
+    if (filled == 0) != (quantity == 0) or abs(quantity - filled) > EPSILON:
+        raise FeeEvidenceError('EXECUTION_QUANTITY_INCOMPLETE')
 
 
 def merge_receipt(previous, scope_id, pair, item):
@@ -114,7 +123,8 @@ def project(data, orders):
             raise FeeEvidenceError('CANONICAL_ORDER_SIDE_MISMATCH')
         quantity = sum((number(fill['quantity']) for fill in item['fills'].values()), ZERO)
         cost = sum((number(fill['quote']) for fill in item['fills'].values()), ZERO)
-        if abs(quantity-number(order.safe_filled)) > EPSILON or abs(cost-number(order.cost or 0)) > EPSILON:
+        _verify_quantity(number(item['amount']), number(order.safe_filled), quantity)
+        if abs(cost-number(order.cost or 0)) > EPSILON:
             raise FeeEvidenceError('CANONICAL_ORDER_RECEIPT_REVISION_MISMATCH')
         for fill in item['fills'].values():
             events.append((number(fill['timestamp']), int(fill['id']), order_id, side, fill))

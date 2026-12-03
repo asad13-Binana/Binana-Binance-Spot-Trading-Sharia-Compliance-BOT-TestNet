@@ -21,6 +21,7 @@ Callers never block: the universe scan must fall back to Binance-only data
 instead of stalling behind a third-party quota.
 """
 import logging
+import math
 import shutil
 import threading
 import time
@@ -63,8 +64,8 @@ class ApiBudget:
         self.per_day = int(per_day) if per_day is not None else max(1, self.per_month // 31)
         self._lock = threading.Lock()
         self._minute_marks: list[float] = []
-        self._day = _utc().strftime('%Y-%m-%d')
-        self._month = _utc().strftime('%Y-%m')
+        self._day = _utc().date().isoformat()
+        self._month = self._day[:7]
         self._day_count = 0
         self._month_count = 0
         self.quarantined = False
@@ -89,15 +90,16 @@ class ApiBudget:
         try:
             day = str(state.get('day', ''))
             month = str(state.get('month', ''))
-            datetime.strptime(day, '%Y-%m-%d')
-            datetime.strptime(month, '%Y-%m')
-            if day > self._day or month > self._month:
+            parsed_day = datetime.strptime(day, '%Y-%m-%d').date()
+            if day != parsed_day.isoformat() or month != day[:7] or day > self._day:
                 return None
-            day_count = int(state.get('day_count', 0))
-            month_count = int(state.get('month_count', 0))
+            day_count = state.get('day_count')
+            month_count = state.get('month_count')
+            if type(day_count) is not int or type(month_count) is not int:
+                return None
             if not (0 <= day_count <= _MAX_COUNT and 0 <= month_count <= _MAX_COUNT):
                 return None
-            marks = state.get('minute_marks', [])
+            marks = state.get('minute_marks')
             if not isinstance(marks, list) or len(marks) > _MAX_MARKS:
                 return None
             now = time.time()
@@ -106,17 +108,17 @@ class ApiBudget:
                 if not isinstance(mark, (int, float)) or isinstance(mark, bool):
                     return None
                 # Small forward skew tolerated; a far-future mark is corruption.
-                if mark > now + 120:
+                if not math.isfinite(mark) or not 0 <= mark <= now + 120:
                     return None
                 if now - float(mark) < 60.0:
                     clean_marks.append(float(mark))
-            quarantined = state.get('quarantined', False)
+            quarantined = state.get('quarantined')
             if not isinstance(quarantined, bool):
                 return None
             return {'day': day, 'month': month, 'day_count': day_count,
                     'month_count': month_count, 'minute_marks': clean_marks,
                     'quarantined': quarantined}
-        except (TypeError, ValueError):
+        except (TypeError, ValueError, OverflowError):
             return None
 
     def _adopt(self, state: dict) -> None:
@@ -208,7 +210,8 @@ class ApiBudget:
     def _roll(self) -> None:
         now = time.time()
         self._minute_marks = [t for t in self._minute_marks if now - t < 60.0]
-        day, month = _utc().strftime('%Y-%m-%d'), _utc().strftime('%Y-%m')
+        day = _utc().date().isoformat()
+        month = day[:7]
         if day != self._day:
             self._day = day
             self._day_count = self.per_day if self.quarantined else 0

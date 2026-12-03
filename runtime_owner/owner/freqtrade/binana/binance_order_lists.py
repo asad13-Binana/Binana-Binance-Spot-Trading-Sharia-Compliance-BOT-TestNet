@@ -57,7 +57,7 @@ class BinanceOrderLists:
         if cached is not None and monotonic()-cached[0] < 60:
             return cached[1]
         rows = self.public.publicGetExchangeInfo({'symbol':symbol}).get('symbols') or []
-        if len(rows) != 1 or rows[0].get('symbol') not in (None, symbol):
+        if len(rows) != 1 or rows[0].get('symbol') != symbol:
             raise OrderListError('Testnet exchangeInfo symbol unavailable')
         self._metadata[symbol] = (monotonic(), rows[0])
         return rows[0]
@@ -78,9 +78,10 @@ class BinanceOrderLists:
         return step <= 0 or value % step == 0
 
     def _validate_price(self, value, rule, label: str) -> None:
-        if not rule:
+        if not rule or not {"minPrice", "maxPrice", "tickSize"} <= rule.keys():
             raise OrderListError("PRICE_FILTER unavailable")
-        price=self._decimal(value); minimum=self._decimal(rule.get("minPrice",0)); maximum=self._decimal(rule.get("maxPrice",0)); tick=self._decimal(rule.get("tickSize",0))
+        price = self._decimal(value)
+        minimum, maximum, tick = (self._decimal(rule[key]) for key in ("minPrice", "maxPrice", "tickSize"))
         if price <= 0 or min(minimum, maximum, tick) < 0 or (maximum and minimum > maximum):
             raise OrderListError("invalid PRICE_FILTER bounds")
         if minimum and price < minimum: raise OrderListError(f"PRICE_FILTER {label} below minimum")
@@ -98,15 +99,19 @@ class BinanceOrderLists:
         if maximum and qty > maximum: raise OrderListError(f"LOT_SIZE {label} above maximum")
         if step and not self._aligned(qty,step): raise OrderListError(f"LOT_SIZE {label} violates stepSize")
 
-    def _validate_notional(self, price, qty, rule, label: str) -> None:
-        if not rule: raise OrderListError("NOTIONAL unavailable")
-        value=self._decimal(price)*self._decimal(qty)
-        minimum=self._decimal(rule.get("minNotional",0)); maximum=self._decimal(rule.get("maxNotional",0))
-        if minimum < 0 or maximum < 0 or (rule.get("filterType") == "NOTIONAL" and (
-                maximum <= 0 or maximum < minimum)):
-            raise OrderListError("invalid NOTIONAL bounds")
-        if minimum and value < minimum: raise OrderListError(f"NOTIONAL {label} below minimum")
-        if maximum and value > maximum: raise OrderListError(f"NOTIONAL {label} above maximum")
+    def _validate_notional(self, price, qty, rules, label: str) -> None:
+        if not rules:
+            raise OrderListError("NOTIONAL unavailable")
+        value = self._decimal(price) * self._decimal(qty)
+        for rule in rules:
+            kind = rule["filterType"]
+            minimum = self._decimal(rule["minNotional"])
+            if minimum < 0 or value < minimum:
+                raise OrderListError(f"{kind} {label} invalid or below minimum")
+            if kind == "NOTIONAL":
+                maximum = self._decimal(rule["maxNotional"])
+                if maximum <= 0 or maximum < minimum or value > maximum:
+                    raise OrderListError(f"NOTIONAL {label} invalid or above maximum")
 
     @staticmethod
     def _count_limit(rule: dict[str,Any] | None, key: str) -> int | None:
@@ -150,6 +155,9 @@ class BinanceOrderLists:
             return None
         if not isinstance(response, dict) or response.get('symbol') != symbol or 'referencePrice' not in response:
             raise OrderListError('referencePrice response invalid')
+        timestamp = response.get('timestamp')
+        if type(timestamp) is not int or timestamp < 0:
+            raise OrderListError('referencePrice timestamp invalid')
         if response['referencePrice'] is None:
             return None
         value = self._decimal(response['referencePrice'])
@@ -230,21 +238,21 @@ class BinanceOrderLists:
         merged.update(indexed_filters(account['symbolFilters']))
         filters=list(merged.values())
         price_rule=self._filter(filters,"PRICE_FILTER"); qty_rule=self._filter(filters,"LOT_SIZE")
-        notional_rule=self._filter(filters,"NOTIONAL") or self._filter(filters,"MIN_NOTIONAL")
+        notional_rules = [merged[kind] for kind in ("MIN_NOTIONAL", "NOTIONAL") if kind in merged]
         pct_rules=[r for r in filters if r.get('filterType') in {'PERCENT_PRICE','PERCENT_PRICE_BY_SIDE'}]
         trailing_rule=self._filter(filters,"TRAILING_DELTA")
         protected=self._decimal(pending_quantity if pending_quantity is not None else plan.quantity)
         self._validate_quantity(plan.quantity,qty_rule,"working")
         self._validate_quantity(protected,qty_rule,"protected")
         self._validate_price(plan.tp_price,price_rule,"take-profit")
-        self._validate_notional(plan.tp_price,protected,notional_rule,"take-profit")
+        self._validate_notional(plan.tp_price,protected,notional_rules,"take-profit")
         if otoco:
             self._validate_price(plan.reference_price,price_rule,"working")
-            self._validate_notional(plan.reference_price,plan.quantity,notional_rule,"working")
+            self._validate_notional(plan.reference_price,plan.quantity,notional_rules,"working")
         if plan.mode=="FIXED_OCO":
             self._validate_price(plan.stop_trigger,price_rule,"stop-trigger")
             self._validate_price(plan.stop_limit,price_rule,"stop-limit")
-            self._validate_notional(plan.stop_limit,protected,notional_rule,"stop-limit")
+            self._validate_notional(plan.stop_limit,protected,notional_rules,"stop-limit")
         elif plan.mode=="TRAILING_OCO":
             if not trailing_rule: raise OrderListError("TRAILING_DELTA unavailable")
             delta = positive_integer(plan.trailing_delta_bips)
@@ -286,6 +294,19 @@ class BinanceOrderLists:
         all_lists=self.api.privateGetOpenOrderList()
         if not isinstance(all_orders,list) or not isinstance(all_lists,list):
             raise OrderListError('account open-order evidence unavailable')
+        for rows, id_key in ((all_orders, 'orderId'), (all_lists, 'orderListId')):
+            seen = set()
+            for row in rows:
+                if not isinstance(row, dict) or not isinstance(row.get('symbol'), str) or not row['symbol'].strip():
+                    raise OrderListError('account open-order symbol unavailable')
+                identity = (row['symbol'], exchange_id(row.get(id_key)))
+                if identity in seen:
+                    raise OrderListError('duplicate account open-order identity')
+                seen.add(identity)
+        valid_types = {'LIMIT', 'MARKET', 'LIMIT_MAKER', 'STOP_LOSS', 'STOP_LOSS_LIMIT',
+                       'TAKE_PROFIT', 'TAKE_PROFIT_LIMIT'}
+        if any(row.get('type') not in valid_types for row in all_orders):
+            raise OrderListError('account open-order type unavailable')
         open_orders=[row for row in all_orders if row.get('symbol')==symbol]
         open_lists=[row for row in all_lists if row.get('symbol')==symbol]
         position=self._filter(filters,'MAX_POSITION')
@@ -294,11 +315,23 @@ class BinanceOrderLists:
             if not isinstance(balances,list): raise OrderListError('MAX_POSITION balances unavailable')
             matches=[row for row in balances if row.get('asset')==base_asset]
             if len(matches)!=1: raise OrderListError('MAX_POSITION base balance unavailable')
-            held=self._decimal(matches[0]['free'])+self._decimal(matches[0]['locked'])
-            pending=sum((self._decimal(row['origQty'])-self._decimal(row['executedQty'])
-                for row in open_orders if row.get('side')=='BUY'),Decimal(0))
+            free = self._decimal(matches[0]['free'])
+            locked = self._decimal(matches[0]['locked'])
+            if min(free, locked) < 0:
+                raise OrderListError('MAX_POSITION negative balance')
+            pending = Decimal(0)
+            for row in open_orders:
+                if row['side'] == 'SELL':
+                    continue
+                if row['side'] != 'BUY':
+                    raise OrderListError('MAX_POSITION invalid order side')
+                original = self._decimal(row['origQty'])
+                executed = self._decimal(row['executedQty'])
+                if original <= 0 or not 0 <= executed < original:
+                    raise OrderListError('MAX_POSITION invalid open BUY quantities')
+                pending += original - executed
             maximum=self._decimal(position['maxPosition'])
-            if min(held,pending)<0 or maximum<=0 or held+pending+self._decimal(plan.quantity)>maximum:
+            if maximum <= 0 or free + locked + pending + self._decimal(plan.quantity) > maximum:
                 raise OrderListError('MAX_POSITION capacity exceeded')
         additional_orders=3 if otoco else 2
         max_orders=self._count_limit(self._filter(filters,"MAX_NUM_ORDERS"),"maxNumOrders")

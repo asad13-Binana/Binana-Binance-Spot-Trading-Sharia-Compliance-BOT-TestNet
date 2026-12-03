@@ -40,7 +40,7 @@ class FakeApi:
                 {'filterType':'MAX_NUM_ALGO_ORDERS','maxNumAlgoOrders':100},
             ]}]}
     def publicGetAvgPrice(self, params): return {'price':'1','mins':5}
-    def publicGetReferencePrice(self, params): return {'symbol':params['symbol'],'referencePrice':None}
+    def publicGetReferencePrice(self, params): return {'symbol':params['symbol'],'referencePrice':None, 'timestamp': 1770736694138}
     def privateGetMyFilters(self, params): return {'symbolFilters':[], 'exchangeFilters':[], 'assetFilters':[]}
     def publicGetTickerBookTicker(self, params): return {'symbol':params['symbol'],'bidPrice':'1','askPrice':'1.001'}
     def publicGetTickerPrice(self, params): return {'symbol':params['symbol'],'price':'1'}

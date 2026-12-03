@@ -59,7 +59,8 @@ class MaximumPosition(unittest.TestCase):
         api.privateGetMyFilters=lambda p:{'symbolFilters':[{'filterType':'MAX_POSITION','maxPosition':'15'}],
             'exchangeFilters':[],'assetFilters':[]}
         api.privateGetAccount=lambda p:{'balances':[{'asset':'ADA','free':'2','locked':'2'}]}
-        api.privateGetOpenOrders=lambda p:[{'symbol':'ADAUSDT','side':'BUY','origQty':'2','executedQty':'0'}]
+        api.privateGetOpenOrders=lambda p:[{'symbol':'ADAUSDT','orderId':1,'type':'LIMIT',
+                                           'side':'BUY','origQty':'2','executedQty':'0'}]
         with self.assertRaisesRegex(OrderListError,'MAX_POSITION'):
             BinanceOrderLists(api).preflight(plan(),otoco=True)
 

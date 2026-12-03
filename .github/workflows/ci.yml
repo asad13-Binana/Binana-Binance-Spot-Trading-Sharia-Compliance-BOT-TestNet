@@ -71,6 +71,20 @@ jobs:
           python -m pip install --require-hashes -r requirements.services.lock
           python -m pip install --require-hashes -r monitoring/requirements-monitoring.lock
           python -m pip install -r requirements-dev.txt
+      - name: Replay the archived TestNet audit against the candidate bundle
+        run: |
+          python runtime_owner/deployment/materialize_oracle_bundle.py "$RUNNER_TEMP/audit-bundle"
+          python -B tests/acceptance_audit/replay.py "$RUNNER_TEMP/audit-bundle" "$RUNNER_TEMP/acceptance-audit"
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        if: always()
+        with:
+          name: acceptance-audit-${{ github.sha }}
+          path: |
+            ${{ runner.temp }}/acceptance-audit/summary.json
+            ${{ runner.temp }}/acceptance-audit/*/result.json
+            ${{ runner.temp }}/acceptance-audit/*/result.csv
+            ${{ runner.temp }}/acceptance-audit/*/run.log
+          if-no-files-found: error
       - name: Measure every support and monitoring regression with branch coverage
         run: |
           python -m coverage run --branch --source=services,monitoring --data-file=/tmp/binana-coverage -m pytest -q -p no:cacheprovider tests monitoring/tests

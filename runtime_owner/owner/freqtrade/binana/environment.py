@@ -9,6 +9,15 @@ class BinanaConfigError(ValueError):
     pass
 
 
+def unique_json_object(pairs):
+    result = {}
+    for key, value in pairs:
+        if key in result:
+            raise ValueError('duplicate JSON member')
+        result[key] = value
+    return result
+
+
 def package_environment() -> str:
     if PACKAGE_ENVIRONMENT not in {'testnet', 'live'}:
         raise BinanaConfigError('INVALID_PACKAGE_ENVIRONMENT')
@@ -74,7 +83,7 @@ def resolve_stake_amount(config: dict, *, override_path: Path) -> Decimal:
     """One exact stake contract for admission and the strategy callback."""
     value = config.get('stake_amount')
     try:
-        raw = json.loads(override_path.read_text(), parse_float=Decimal)
+        raw = json.loads(override_path.read_text(), parse_float=Decimal, object_pairs_hook=unique_json_object)
     except FileNotFoundError:
         pass
     except (OSError, ValueError) as exc:
