@@ -92,3 +92,51 @@ def test_missing_positive_fill_at_absolute_tolerance():
     canonical = SimpleNamespace(order_id="1", ft_order_side="buy", safe_filled="1e-8", cost="1e-8")
     with pytest.raises(FeeEvidenceError, match="EXECUTION_QUANTITY_INCOMPLETE"):
         project(saved, [canonical])
+
+@pytest.mark.parametrize("age,delay,clock_delta,usable", [
+    (0, 0, 0, True), (0, 4.999, 4.999, True), (0, 5, 5, True),
+    (0, 5.001, 5.001, False), (0, 6, 6, False), (0, 31, 31, False),
+    (4, 2, 2, False), (0, 6, 0, False), (0, 1, -1, False),
+])
+def test_flow_lifetime_includes_rest_time(tmp_path, monkeypatch, age, delay, clock_delta, usable):
+    import json
+    from datetime import datetime, timezone
+    from binana import market_data
+
+    wall, elapsed = [1000.0], [100.0]
+    monkeypatch.setattr(market_data, "time", lambda: wall[0])
+    monkeypatch.setattr(market_data, "monotonic", lambda: elapsed[0], raising=False)
+    timestamp = datetime.fromtimestamp(1000-age, timezone.utc).isoformat()
+    row = dict(spot_aggressive_flow=dict(status="fresh", continuous_coverage_seconds=60,
+        last_agg_trade_received_at=timestamp, last_agg_trade_event_time_ms=(1000-age)*1000),
+        l2_order_book=dict(sequence_verified=True, status="fresh", depth_age_ms=0))
+    path = tmp_path / "context.json"
+    path.write_text(json.dumps(dict(generated_at=timestamp, symbols={"ADAUSDT":row})))
+
+    def ticker(**kwargs):
+        wall[0] += clock_delta
+        elapsed[0] += delay
+        return {PAIR: {"quoteVolume":"2000000"}}
+
+    exchange = SimpleNamespace(fetch_l2_order_book=lambda *args: dict(bids=[[1,2000]], asks=[[1.001,2000]]),
+                               get_tickers=ticker)
+    service = MarketDataService(exchange, path, {})
+    result = service.refresh(PAIR)
+    assert (result.state == "GOOD" and result.flow_status == "fresh") is usable
+    if usable:
+        elapsed[0] += 5.001
+        assert service.get(PAIR) is None
+
+@pytest.mark.parametrize("normalized,raw,usable", [
+    (0, "2000000", False), ("0", "2000000", False),
+    (2000000, "0", False), (None, "2000000", True),
+    (2000000.0, "2000000.00000000001", True), (2000000, "NaN", False),
+])
+def test_normalized_and_raw_volume_must_agree(normalized, raw, usable):
+    exchange = SimpleNamespace(
+        fetch_l2_order_book=lambda *args: {"bids": [[1, 2000]], "asks": [[1.001, 2000]]},
+        get_tickers=lambda **kwargs: {PAIR: {"quoteVolume": normalized, "info": {"quoteVolume": raw}}},
+    )
+    service = MarketDataService(exchange, "unused", {})
+    service._context = lambda pair: ({}, "fresh")
+    assert (service.refresh(PAIR).state == "GOOD") is usable

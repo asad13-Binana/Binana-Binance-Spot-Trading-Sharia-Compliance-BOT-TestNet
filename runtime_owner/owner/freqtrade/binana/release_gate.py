@@ -3,6 +3,7 @@ from hashlib import sha256
 import json
 import math
 import os
+import re
 from pathlib import Path
 from time import time
 from .environment import execution_epoch, account_scope, package_environment
@@ -37,9 +38,27 @@ def deployment_binding(path=Path('/freqtrade/binana-release/deployment.json')):
 
 def dependency_binding():
     from importlib.metadata import distributions
-    rows=sorted((d.metadata.get('Name','').lower(),d.version,
-                 sha256((d.read_text('RECORD') or '').encode()).hexdigest()) for d in distributions())
-    return sha256(json.dumps(rows,separators=(',',':')).encode()).hexdigest()
+    rows = []
+    seen = set()
+    try:
+        for dist in distributions():
+            name = dist.metadata.get("Name")
+            version = dist.version
+            if not isinstance(name, str) or not re.fullmatch(r"[a-zA-Z0-9]([a-zA-Z0-9._-]*[a-zA-Z0-9])?", name):
+                return ""
+            canonical = re.sub(r"[-_.]+", "-", name.lower())
+            if canonical in seen or not isinstance(version, str) or not version.strip():
+                return ""
+            record = dist.read_text("RECORD")
+            if not isinstance(record, str) or not record.strip():
+                return ""
+            seen.add(canonical)
+            rows.append((name.lower(), version, sha256(record.encode()).hexdigest()))
+    except (OSError, UnicodeError, KeyError, AttributeError, ValueError):
+        return ""
+    if not rows:
+        return ""
+    return sha256(json.dumps(sorted(rows), separators=(",", ":")).encode()).hexdigest()
 
 
 def runtime_bindings(config):

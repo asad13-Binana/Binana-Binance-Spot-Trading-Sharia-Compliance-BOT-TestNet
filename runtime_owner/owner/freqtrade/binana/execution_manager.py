@@ -584,7 +584,10 @@ class BinanaExecutionManager(OperatorExit, ClosedRecovery, RetainedInventory, Ca
                 ids=ids,expected_qty=str(protected),payload=entry_evidence):
             raise AdmissionRejected('ENTRY_SUBMISSION_ALREADY_CLAIMED')
         try:
-            response,list_ids=self.order_lists.submit_fixed_otoco(plan,pending_quantity=protected)
+            if not prepared.market.covers_buy(px, q):
+                raise OrderListError("FOK_LIMIT_DEPTH_INSUFFICIENT")
+            response,list_ids=self.order_lists.submit_fixed_otoco(
+                plan, pending_quantity=protected, market_current=prepared.market.current)
         except OrderListUnknown as exc:
             # Deterministic list ID was persisted before mutation. Recover it before any retry.
             try:
@@ -599,6 +602,8 @@ class BinanaExecutionManager(OperatorExit, ClosedRecovery, RetainedInventory, Ca
         except OrderListError as exc:
             # Preflight happens before the transport POST; no exchange mutation.
             self.entry_no_fill(pair=pair, preflight_rejected=True)
+            if str(exc) == 'FOK_LIMIT_DEPTH_INSUFFICIENT':
+                raise AdmissionRejected('FOK_LIMIT_DEPTH_INSUFFICIENT') from exc
             raise AdmissionRejected('ENTRY_PREFLIGHT_REJECTED') from exc
         self.store.put_generation(intent_id=plan.intent_id,generation=1,pair=pair,mode='FIXED_OCO',status='ENTRY_PENDING',
                                   ids=list_ids.as_dict(),expected_qty=str(protected),payload=entry_evidence)
@@ -794,6 +799,8 @@ class BinanaExecutionManager(OperatorExit, ClosedRecovery, RetainedInventory, Ca
         try:
             self.order_lists.preflight(newplan,otoco=False)
         except OrderListError:
+            return None
+        if not snap.current():
             return None
         ids={'list_client_id':_client('L',intent_id,2,'list'),'tp_client_id':_client('T',intent_id,2,'takeprofit'),'sl_client_id':_client('S',intent_id,2,'stop')}
         self.store.put_generation(intent_id=intent_id,generation=2,pair=trade.pair,mode='TRAILING_OCO',status='PROMOTION_INTENT',ids=ids,

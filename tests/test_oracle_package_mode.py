@@ -32,6 +32,43 @@ class OraclePackageModeTests(unittest.TestCase):
         self.builder = load("materialize_oracle_bundle")
         self.preflight = load("oracle_preflight")
 
+    def test_testnet_owner_and_host_require_same_reconciled_epoch(self):
+        owner_path = str(ROOT / "runtime_owner/owner/freqtrade")
+        with patch.object(sys, "path", [owner_path, *sys.path]):
+            from binana.environment import execution_scope
+        config = self.builder.reference_config(ROOT)
+        for value in (None, False, 123, "abc", "bad epoch", " " * 8, "a"*129,
+                      "REPLACE_WITH_RECONCILED_TESTNET_EPOCH", "binana-20260910-owner-cutover-1"):
+            config["binana"]["testnet_epoch_id"] = value
+            for validator in (self.preflight.validate_config, execution_scope):
+                with self.subTest(epoch=value, validator=validator.__name__), self.assertRaises(ValueError):
+                    validator(config)
+        config["binana"]["testnet_epoch_id"] = "offline-fixture-epoch"
+        self.preflight.validate_config(config)
+        self.assertTrue(execution_scope(config).endswith("|offline-fixture-epoch"))
+
+    def test_private_config_rejects_duplicate_and_nonfinite_json(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "config.json"
+            for text in ('{"flags":{"a":true,"a":false}}', '{"x":NaN}', '{"x":Infinity}', '{"x":1e400}'):
+                path.write_text(text)
+                with self.subTest(text=text), self.assertRaises(ValueError):
+                    self.preflight.read_private_config(path)
+
+    def test_private_config_rejects_ambiguous_policy_types(self):
+        for section, key, value in (
+            (None, "dry_run", 0), (None, "force_entry_enable", 0),
+            (None, "max_open_trades", 4.0), ("binana", "enabled", 1),
+            ("binana", "allow_live", 0), ("binana", "spot_only", 1),
+            ("binana", "single_halal_decision", 1), ("api_server", "listen_port", 8080.0),
+        ):
+            config = self.builder.reference_config(ROOT)
+            config["binana"]["testnet_epoch_id"] = "offline-reviewed-epoch"
+            self.preflight.validate_config(config)
+            (config if section is None else config[section])[key] = value
+            with self.subTest(key=key), self.assertRaises(ValueError):
+                self.preflight.validate_config(config)
+
     def test_active_policy_template_does_not_read_archived_aws_input(self):
         original = self.builder.source_bytes
         def public_source(root, relative):

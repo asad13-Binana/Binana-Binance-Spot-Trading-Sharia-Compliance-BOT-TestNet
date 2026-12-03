@@ -36,7 +36,13 @@ def private_stream_endpoint() -> str:
 
 def execution_epoch(config: dict) -> str:
     key = 'testnet_epoch_id' if package_environment() == 'testnet' else 'exchange_epoch_id'
-    return str(config.get('binana', {}).get(key, '')).strip()
+    value = config.get("binana", {}).get(key)
+    if key == "testnet_epoch_id":
+        if (not isinstance(value, str) or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._:-]{7,127}", value)
+                or "REPLACE" in value or value == "binana-20260910-owner-cutover-1"):
+            raise BinanaConfigError("RECONCILED_EXCHANGE_EPOCH_REQUIRED")
+        return value
+    return str(value or "").strip()
 
 
 def account_scope(config: dict) -> str:
@@ -113,7 +119,7 @@ def validate_runtime_contract(config: dict) -> None:
     if policy.get("spot_only") is not True:
         raise BinanaConfigError("BINANA spot_only must be true")
     if mode == 'testnet':
-        if policy.get("allow_live") not in (False, None):
+        if policy.get("allow_live") is not False and policy.get("allow_live") is not None:
             raise BinanaConfigError("BINANA live trading is forbidden")
     else:
         if (policy.get('allow_live') is not True

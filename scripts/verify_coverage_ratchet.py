@@ -4,15 +4,50 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 from pathlib import Path
 
 
+def unique_fields(pairs):
+    result = {}
+    for key, value in pairs:
+        if key in result:
+            raise ValueError(f"duplicate coverage field {key}")
+        result[key] = value
+    return result
+
+
+def counts(summary):
+    keys = ("covered_lines", "num_statements", "covered_branches", "num_branches")
+    if not isinstance(summary, dict):
+        raise ValueError("missing coverage summary")
+    values = [summary.get(key) for key in keys]
+    if any(type(value) is not int or value < 0 for value in values):
+        raise ValueError("invalid line or branch counts")
+    if values[0] > values[1] or values[2] > values[3]:
+        raise ValueError("covered count exceeds measured count")
+    return values
+
+
 def measured_percent(path: Path) -> float:
-    data = json.loads(path.read_text(encoding="utf-8"))
-    value = data.get("totals", {}).get("percent_covered")
-    if not isinstance(value, (int, float)):
-        raise ValueError("coverage JSON lacks totals.percent_covered")
-    return float(value)
+    data = json.loads(path.read_text(encoding="utf-8"), object_pairs_hook=unique_fields)
+    totals = data.get("totals") if isinstance(data, dict) else None
+    value = totals.get("percent_covered") if isinstance(totals, dict) else None
+    if type(value) not in (int, float) or not 0 <= value <= 100:
+        raise ValueError("invalid totals.percent_covered")
+    files = data.get("files")
+    if not isinstance(files, dict) or not files:
+        raise ValueError("empty coverage scope")
+    sums = [0, 0, 0, 0]
+    for entry in files.values():
+        summary = counts(entry.get("summary") if isinstance(entry, dict) else None)
+        sums = [a + b for a, b in zip(sums, summary)]
+    if sums != counts(totals) or sums[1] + sums[3] == 0:
+        raise ValueError("inconsistent or empty coverage totals")
+    actual = 100 * (sums[0] + sums[2]) / (sums[1] + sums[3])
+    if not math.isclose(actual, value, rel_tol=0, abs_tol=1e-10):
+        raise ValueError("reported percentage disagrees with measured counts")
+    return actual
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -22,6 +57,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--target", type=float, default=85.0)
     args = parser.parse_args(argv)
     try:
+        if not 0 <= args.minimum <= args.target <= 100:
+            raise ValueError("invalid minimum or target percentage")
         actual = measured_percent(args.coverage_json)
     except (OSError, ValueError, json.JSONDecodeError) as exc:
         print(f"FAIL: coverage evidence is invalid: {exc}")
@@ -31,7 +68,7 @@ def main(argv: list[str] | None = None) -> int:
         print("FAIL: coverage regressed below the recorded floor")
         return 1
     if actual < args.target:
-        print("TARGET PENDING: coverage has not yet reached 85%; no certification is claimed")
+        print(f"TARGET PENDING: coverage has not yet reached {args.target:g}%")
     else:
         print("TARGET MET: coverage reached the configured target")
     return 0

@@ -62,6 +62,18 @@ class Promotion(unittest.TestCase):
         trade=SimpleNamespace(id=1,pair='ADA/USDT',amount=10.0,open_rate=1.0)
         return manager,exchange,trade
 
+    def test_expired_promotion_preflight_retains_original_oco(self):
+        with TemporaryDirectory() as td:
+            manager, exchange, trade = self.make(td)
+            snap = manager.market_data.refresh(trade.pair)
+            snap.current = lambda: False
+            with patch.object(manager.market_data, 'refresh', return_value=snap), patch.object(
+                    exchange._api, 'privateDeleteOrderList') as cancel:
+                manager.maybe_promote(trade, 'intent', manager.store.latest_generation('intent'))
+            cancel.assert_not_called()
+            active = manager.store.latest_generation('intent')
+            self.assertEqual((active['generation'], active['status']), (1, 'FIXED_ACTIVE'))
+
     def test_missing_saved_plan_never_cancels_existing_protection(self):
         with TemporaryDirectory() as td:
             manager, ex, trade = self.make(td)
@@ -222,3 +234,33 @@ class FreshnessAndCertificate(unittest.TestCase):
         self.assertEqual(certificate_blockers(cert,bindings,now=199.999),[])
         self.assertTrue(certificate_blockers(cert,bindings,now=200))
         self.assertTrue(certificate_blockers({**cert,'valid_until':100+7*86400+1},bindings,now=150))
+
+class RestoredFixedPlan(unittest.TestCase):
+    def restore(self, quantity, **overrides):
+        from freqtrade.binana.protection_plan import saved_fixed_plan
+        payload = fixed_payload("intent")
+        payload["plan"].update(overrides)
+        return saved_fixed_plan({"generation": 1, "payload_json": json.dumps(payload)},
+                                intent_id="intent", pair="ADA/USDT", quantity=quantity)
+
+    def test_quantity_and_accepted_boundaries(self):
+        for quantity in (1.0, "1.00", Decimal("1")):
+            with self.subTest(quantity=quantity):
+                plan = self.restore(quantity, tp_price="1.0234", stop_trigger=".9901", stop_limit=".9888")
+                self.assertIsInstance(plan.quantity, Decimal)
+                self.assertEqual(plan.quantity, Decimal(1))
+                self.assertEqual((plan.tp_price, plan.stop_trigger, plan.stop_limit),
+                                 tuple(map(Decimal, ("1.0234", ".9901", ".9888"))))
+
+    def test_invalid_restored_fraction(self):
+        from freqtrade.binana.protection_plan import ProtectionPlanError
+        for field in ("target_fraction", "stop_fraction"):
+            for invalid in ("-.01", "0", "1", "Infinity"):
+                with self.subTest(field=field, value=invalid), self.assertRaises(ProtectionPlanError):
+                    self.restore(Decimal(1), **{field: invalid})
+
+    def test_invalid_requested_quantity(self):
+        from freqtrade.binana.protection_plan import ProtectionPlanError
+        for quantity in (True, False, 0, -1, "9.981", "NaN", "Infinity"):
+            with self.subTest(quantity=quantity), self.assertRaises(ProtectionPlanError):
+                self.restore(quantity)
