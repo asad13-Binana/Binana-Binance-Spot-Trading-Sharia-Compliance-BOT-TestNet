@@ -361,7 +361,7 @@
       "size": 1781
     },
     "docs/audit/FILE_REVIEW_LEDGER.csv": {
-      "sha256": "d96e60d1786103d0b1099445eaa8d45fc131a86b4bca4a26d24cb5ebfe7776f1",
+      "sha256": "b1ccac514105da6f7c2bf32b5256ca9dfd7ea85257318feb97a09b32e96b666a",
       "size": 96409
     },
     "docs/audit/FINAL_AUDIT_REPORT.md": {
@@ -733,7 +733,7 @@
       "size": 483
     },
     "runtime_owner/CANDIDATE_MANIFEST.json": {
-      "sha256": "71648d12ef36491a3d801d11310805cb156a5ba18db8bfe3b5c77412fb18fe62",
+      "sha256": "aacb4b21c7dae12ae4f294c62596608429683ffbd96ad102509f8dfa1b26f2be",
       "size": 47311
     },
     "runtime_owner/LICENSE": {
@@ -1337,8 +1337,8 @@
       "size": 3137
     },
     "runtime_owner/tests/test_final_contracts.py": {
-      "sha256": "8bde4a4424ed9da34de076ce40ceb23c991db0961fe5872efab3086a2ecdab4c",
-      "size": 10661
+      "sha256": "95c006e44e1ac68ed16bdc4a107d089f7ba1a83a504dccc6694d93a92933a84f",
+      "size": 10817
     },
     "runtime_owner/tests/test_freqtrade_202610_upgrade.py": {
       "sha256": "a84ad5a1cd5ed4bb1f1f3e148f82e150ee6aecfad1407633aa2e2136b3fe16e8",
@@ -1393,8 +1393,8 @@
       "size": 2502
     },
     "runtime_owner/tests/test_partial_promotion_recovery.py": {
-      "sha256": "6c92f1a85fb8e8d18424cd6a1485a18071100fba70c27efe00052c3784451ece",
-      "size": 10740
+      "sha256": "a6f94dbcc67ed6b9f5619c259538917ea8b0a9c835473736d8df30401e5e4df1",
+      "size": 10920
     },
     "runtime_owner/tests/test_private_event_ordering.py": {
       "sha256": "66011036eae80e9fb5c5225a4c80bcae359e8eed4bb097328e6215d270414c39",

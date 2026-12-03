@@ -219,8 +219,8 @@
       "sha256": "55ba5eb467013628d65fe49282a232485bd3f75bbf519a3b29b0f456be6cba25"
     },
     "tests/test_final_contracts.py": {
-      "bytes": 10661,
-      "sha256": "8bde4a4424ed9da34de076ce40ceb23c991db0961fe5872efab3086a2ecdab4c"
+      "bytes": 10817,
+      "sha256": "95c006e44e1ac68ed16bdc4a107d089f7ba1a83a504dccc6694d93a92933a84f"
     },
     "tests/test_freqtrade_202610_upgrade.py": {
       "bytes": 9345,
@@ -275,8 +275,8 @@
       "sha256": "3c10dc01fecf5160f45edb821ff08b219193bf2e5a4df1950507978ba2516923"
     },
     "tests/test_partial_promotion_recovery.py": {
-      "bytes": 10740,
-      "sha256": "6c92f1a85fb8e8d18424cd6a1485a18071100fba70c27efe00052c3784451ece"
+      "bytes": 10920,
+      "sha256": "a6f94dbcc67ed6b9f5619c259538917ea8b0a9c835473736d8df30401e5e4df1"
     },
     "tests/test_private_event_ordering.py": {
       "bytes": 1992,
