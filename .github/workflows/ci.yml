@@ -93,6 +93,7 @@ jobs:
           git diff --exit-code HEAD -- services monitoring
           python scripts/verify_coverage_ratchet.py /tmp/binana-coverage.json --minimum 68 --target 85
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        if: success() || failure()
         with:
           name: support-coverage-${{ github.sha }}
           path: /tmp/binana-coverage.json

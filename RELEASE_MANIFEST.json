@@ -21,8 +21,8 @@
       "size": 1499
     },
     ".github/workflows/ci.yml": {
-      "sha256": "c70c0f8a0671d0ee769eec67d0ece86eed8904e17788b9b9e860251f6bacf242",
-      "size": 14243
+      "sha256": "5f565a1e615461e3cd006b77094e60868a93c555725a75e931c78b349c844a0e",
+      "size": 14278
     },
     ".gitignore": {
       "sha256": "4f9fd03b96ad4cad58801e464808e7969aa331801b1cb30ee06f44fde36db136",
@@ -361,7 +361,7 @@
       "size": 1781
     },
     "docs/audit/FILE_REVIEW_LEDGER.csv": {
-      "sha256": "57c27d9e7d1b5e134665161c27e91aa3b553c2b99fc9ff37de353577df6a59cf",
+      "sha256": "dbc826a25aa1fafa4f318016abe7a0c611ec52f297f122db86fb67aaa0b712b8",
       "size": 96409
     },
     "docs/audit/FINAL_AUDIT_REPORT.md": {
@@ -369,8 +369,8 @@
       "size": 3833
     },
     "docs/audit/FUNCTION_CALLBACK_LEDGER.csv": {
-      "sha256": "33463f22eb8480ee3c7342edce9d1fe90a118ee812f035dc3985b63c77e3a805",
-      "size": 635506
+      "sha256": "3e7564b55191cecfa69c8004ab68059e86f5e29871d68666b104c3458750d549",
+      "size": 635631
     },
     "docs/audit/ISSUE_LEDGER.csv": {
       "sha256": "0c35c066d36aea9960c9feed960d69c0a3eaae1f7ff10fb5280d7e43cfe57771",
@@ -1597,8 +1597,8 @@
       "size": 2321
     },
     "scripts/verify_coverage_ratchet.py": {
-      "sha256": "c05c9657b3c13766b5eb5aaddad7b783dfa2f9a45509bca20eed4ca02042d847",
-      "size": 4544
+      "sha256": "3a31355eb98093c72b9a7ffdc5f1d64fceb62ef9b8afb8a1247a19032d169736",
+      "size": 5132
     },
     "scripts/verify_dependency_consistency.py": {
       "sha256": "2c01dd87c27fcb7fa567c6a478b14186f4cd6e483982fa3ac4c1d9dff1e64439",
@@ -2073,8 +2073,8 @@
       "size": 16352
     },
     "tests/test_coverage_ratchet.py": {
-      "sha256": "0e52c8e3d65b03d2b80c50e7322e8e722113a2d3ee5bc4644e18f0dcb74b0474",
-      "size": 2575
+      "sha256": "cc38e44576e681b2b264c947e8f419e4523aaf1162ec3eb8ebd8849507ffadf8",
+      "size": 3095
     },
     "tests/test_dependency_consistency.py": {
       "sha256": "aad057ca58c81a24a63b9dbf0093f1c4e826ced5ed3f52c503a1a53c388dec7d",

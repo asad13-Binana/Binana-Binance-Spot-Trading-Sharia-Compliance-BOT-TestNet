@@ -58,14 +58,23 @@ def measured_percent(path: Path) -> float:
             or metadata.get("show_contexts") is not True):
         raise ValueError("branch and execution context evidence required")
     sums = [0, 0, 0, 0]
-    for entry in files.values():
+    for path, entry in files.items():
         summary = counts(entry.get("summary") if isinstance(entry, dict) else None)
         executed, contexts = entry.get("executed_lines"), entry.get("contexts")
         if (not isinstance(executed, list) or not isinstance(contexts, dict)
-                or any(type(line) is not int or str(line) not in contexts for line in executed)
+                or any(type(line) is not int or line < 1 for line in executed)
+                or any(not key.isdecimal() or int(key) < 1 for key in contexts)
                 or any(labels != [head] for labels in contexts.values())
                 or (summary[0] and not executed)):
-            raise ValueError(f"coverage execution context differs from {head}")
+            raise ValueError(f"coverage execution context for {path} differs from {head}")
+        observed = {int(key) for key in contexts}
+        if set(executed) != observed:
+            # coverage.py reports statement first lines but keys contexts by physical lines.
+            from coverage.parser import PythonParser
+            parser = PythonParser(filename=str(Path(__file__).resolve().parents[1] / path))
+            parser.parse_source()
+            if set(executed) != parser.translate_lines(observed):
+                raise ValueError(f"coverage statement context missing for {path}")
         sums = [a + b for a, b in zip(sums, summary)]
     if sums != counts(totals) or sums[1] + sums[3] == 0:
         raise ValueError("inconsistent or empty coverage totals")

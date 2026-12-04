@@ -58,3 +58,12 @@ def test_requires_measured_sources_and_checkout_identity(tmp_path, defect):
     else:
         data["meta"]["branch_coverage"] = False
     assert run_gate(tmp_path, json.dumps(data)) == 1
+
+def test_multiline_context_binds_to_reported_statement(tmp_path):
+    data = json.loads(report())
+    file = data["files"]["monitoring/api/configuration.py"]
+    control = data["files"]["monitoring/control.py"]
+    file.update(summary=control["summary"], executed_lines=[1, 28],
+                contexts={"1": control["contexts"]["1"], "29": control["contexts"]["2"]})
+    control.update(summary=dict.fromkeys(control["summary"], 0), executed_lines=[], contexts={})
+    assert run_gate(tmp_path, json.dumps(data)) == 0

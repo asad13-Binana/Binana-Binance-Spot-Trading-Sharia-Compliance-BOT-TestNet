@@ -2863,8 +2863,8 @@ scripts/validate_owner_offline.py,main.offline,function,nested,25,28,-,release-s
 scripts/verify_coverage_ratchet.py,unique_fields,function,top-level-or-method,12,18,-,release-script
 scripts/verify_coverage_ratchet.py,counts,function,top-level-or-method,21,30,-,release-script
 scripts/verify_coverage_ratchet.py,checkout_scope,function,top-level-or-method,33,39,-,release-script
-scripts/verify_coverage_ratchet.py,measured_percent,function,top-level-or-method,42,75,-,release-script
-scripts/verify_coverage_ratchet.py,main,function,top-level-or-method,78,99,-,release-script
+scripts/verify_coverage_ratchet.py,measured_percent,function,top-level-or-method,42,84,-,release-script
+scripts/verify_coverage_ratchet.py,main,function,top-level-or-method,87,108,-,release-script
 scripts/verify_dependency_consistency.py,read_pins,function,top-level-or-method,25,59,-,release-script
 scripts/verify_dependency_consistency.py,verify,function,top-level-or-method,62,75,-,release-script
 scripts/verify_dependency_consistency.py,main,function,top-level-or-method,78,87,-,release-script
@@ -3680,6 +3680,7 @@ tests/test_coverage_ratchet.py,test_invalid_thresholds_fail,function,top-level-o
 tests/test_coverage_ratchet.py,test_rejects_duplicate_percentage,function,top-level-or-method,38,39,-,test
 tests/test_coverage_ratchet.py,test_valid_boundary,function,top-level-or-method,42,43,-,test
 tests/test_coverage_ratchet.py,test_requires_measured_sources_and_checkout_identity,function,top-level-or-method,47,60,"pytest.mark.parametrize('defect', ['unrelated', 'missing', 'foreign_commit', 'missing_context', 'no_branches'])",test
+tests/test_coverage_ratchet.py,test_multiline_context_binds_to_reported_statement,function,top-level-or-method,62,69,-,test
 tests/test_dependency_consistency.py,DependencyConsistencyTests.test_shipped_direct_pins_match_locked_versions,function,top-level-or-method,20,28,-,test
 tests/test_dependency_consistency.py,DependencyConsistencyTests.run_checker,function,top-level-or-method,30,43,-,test
 tests/test_dependency_consistency.py,DependencyConsistencyTests.test_matching_hash_locked_requirements_pass,function,top-level-or-method,45,47,-,test
