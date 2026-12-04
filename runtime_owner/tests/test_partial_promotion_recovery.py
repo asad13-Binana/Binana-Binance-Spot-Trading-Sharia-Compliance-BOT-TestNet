@@ -115,7 +115,7 @@ class Exchange:
 
 class GoodMarket:
     def refresh(self, pair, quote_budget=None):
-        return SimpleNamespace(state="GOOD", flow_status="fresh", sequence_book_status="fresh", taker_buy_ratio_60s="0.70",
+        return SimpleNamespace(current=lambda: True, state="GOOD", flow_status="fresh", sequence_book_status="fresh", taker_buy_ratio_60s="0.70",
             cvd_quote_60s="1000", best_bid="1.01", to_dict=lambda: {"state": "GOOD"})
 
 
@@ -128,7 +128,7 @@ def fixed_payload(intent_id, quantity='9.98', stop_fraction='0.01', entry_limit=
 
 def cfg(td, registry):
     return {"binana": {"enabled": True, "environment": "testnet", "spot_only": True, "allow_live": False,
-        "single_halal_decision": True, "allocation_usdt": 1000, "testnet_epoch_id": "epoch-A",
+        "single_halal_decision": True, "allocation_usdt": 1000, "testnet_epoch_id": "fixture-epoch-A",
         "halal_registry_path": str(registry), "state_db_path": str(Path(td) / "ext.sqlite"),
         "market_context_path": str(Path(td) / "context.json"), "liquidity": {},
         "flow_policy": {"promote_buy_ratio": 0.58, "promotion_min_profit_fraction": 0.004},

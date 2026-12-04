@@ -19,8 +19,8 @@
       "sha256": "51400315c30a61d6f0cc887dae3735e45730fb0e3cf322bbf4dbba6f4d4a4789"
     },
     "owner/freqtrade/binana/binance_order_lists.py": {
-      "bytes": 28751,
-      "sha256": "6a36104178987dc7c6dcd203762e11114ad0f1c0948bbb8fcd40ec06ba90ea05"
+      "bytes": 28918,
+      "sha256": "9d431449b91abb220d0003a36a783c53cc54fcae9cb06bb373197675b8c42b2c"
     },
     "owner/freqtrade/binana/cache.py": {
       "bytes": 15370,
@@ -39,8 +39,8 @@
       "sha256": "8687b1713b4d2450c8614fff856d23823ee2ae6b2078af55e7d94eba4f708e8f"
     },
     "owner/freqtrade/binana/closed_recovery.py": {
-      "bytes": 9018,
-      "sha256": "8c19623902a7b19786e23042cb89279903b34baea6d7f61c43371e2d46ebccce"
+      "bytes": 9040,
+      "sha256": "b4616a2e21081183081706d5f1545eba0df6c61558322e361c3d97bd4743eaed"
     },
     "owner/freqtrade/binana/confluence.py": {
       "bytes": 4077,
@@ -55,16 +55,16 @@
       "sha256": "3b19f82ebf149aa3df7fbe7a4c896f97d9f30f8aa59bf73ae2a5e061470f6657"
     },
     "owner/freqtrade/binana/environment.py": {
-      "bytes": 7924,
-      "sha256": "c006994c6b6c2c6fe5b4d80577d3da274d41cdd08cf2cc9990b9194d52c82af4"
+      "bytes": 8296,
+      "sha256": "a3e7990250f2eb22353703741bfdbb4f593f54125dd4df47c60a370df6b35fd6"
     },
     "owner/freqtrade/binana/execution_manager.py": {
-      "bytes": 56077,
-      "sha256": "96ad0ce177457ba4c9842e9ce269a9472e9a57a6a239b66add0fc93fc6b85179"
+      "bytes": 57556,
+      "sha256": "6bc451d563c72dd5e350bd75232e0a9233dc782c8d559732b61a08bb89e8af55"
     },
     "owner/freqtrade/binana/market_data.py": {
-      "bytes": 8855,
-      "sha256": "c6683b5903b89f5f314c968410ac06c8ae2d512c6b314e3006c1b36fc6b689c0"
+      "bytes": 11394,
+      "sha256": "3387c95cbbdd559f08a9c3118650f1e9c72cbddb9be1260ec0b8ff229e0b0603"
     },
     "owner/freqtrade/binana/operator_exit.py": {
       "bytes": 13687,
@@ -79,8 +79,8 @@
       "sha256": "33c58ca5704322ce26e4eb4bb4208c72f081ff5c41a04abf1326e541e75de199"
     },
     "owner/freqtrade/binana/protection_plan.py": {
-      "bytes": 6892,
-      "sha256": "ed215337416f8b6513b173ce28f7276e74ccffc76a179d2755f560d595972dc1"
+      "bytes": 6944,
+      "sha256": "f9dff05b5d51e8e3f7c36a9ba70154ac157dbd6db8034dce0b3d5468d0c571e2"
     },
     "owner/freqtrade/binana/quality_gate.py": {
       "bytes": 497,
@@ -95,16 +95,16 @@
       "sha256": "e2d0b1de98250a605ae444ab67123e358e2be5eb7cc7468be86fc5d7b2a5bc64"
     },
     "owner/freqtrade/binana/release_gate.py": {
-      "bytes": 5617,
-      "sha256": "0c1ae8dfe43525ebc6b41268be8dd845e6f2333a8051f077b7ef07acf7f517e9"
+      "bytes": 6327,
+      "sha256": "308de3c9ec31e8f77acb36b190932a292f72ae4a10d307ac871298d0c6bf1923"
     },
     "owner/freqtrade/binana/retained_inventory.py": {
       "bytes": 8360,
       "sha256": "1382c19dc8fd436f15932194e62a0c9fbe8aae4a126a80f057d22895a328f766"
     },
     "owner/freqtrade/binana/state_store.py": {
-      "bytes": 42419,
-      "sha256": "ba76bea79ec3c2b16c3740751dbf8f6fddf459685b1454c0de23a480f0273b08"
+      "bytes": 43182,
+      "sha256": "1d730d6c515622e334e2fdba5abff2261acf346428c735b70a1bacb32f5ece5a"
     },
     "owner/freqtrade/binana/submission_absence.py": {
       "bytes": 4214,
@@ -115,8 +115,8 @@
       "sha256": "2406c94faa9705b480ca3d0e3fd8f849de90c17cf614a254bb78be0ad525380b"
     },
     "owner/freqtrade/binana/verified_recovery.py": {
-      "bytes": 29405,
-      "sha256": "59fc5befd6d17502385484cb524cf5192560099198e86915943296b05484c962"
+      "bytes": 29470,
+      "sha256": "e4e95df3856f5ba160d4ec1ad4a349e53ca23180980672bb0e101959b8b19220"
     },
     "owner/freqtrade/exchange/__init__.py": {
       "bytes": 1780,
@@ -203,8 +203,8 @@
       "sha256": "ca6e3a8c9c8df7d86d1741f940d795665e86c8ef9c1d777c3ccdbe9d2f70074c"
     },
     "tests/test_entry_submission_once.py": {
-      "bytes": 8295,
-      "sha256": "c7b348dc1af9fee28db6c2e258215a7ae72dc01a422cb36935ced703331f41a5"
+      "bytes": 11659,
+      "sha256": "68896583104188305983b9e38ae04da3e2f0a76c3783a85dbf287f4fd7155325"
     },
     "tests/test_exact_commissions.py": {
       "bytes": 12271,
@@ -219,8 +219,8 @@
       "sha256": "55ba5eb467013628d65fe49282a232485bd3f75bbf519a3b29b0f456be6cba25"
     },
     "tests/test_final_contracts.py": {
-      "bytes": 10787,
-      "sha256": "9320200cdcb4cafa19d0aa09aaf8802c37610babe963ef7b5f8cac553f3e1a66"
+      "bytes": 10817,
+      "sha256": "95c006e44e1ac68ed16bdc4a107d089f7ba1a83a504dccc6694d93a92933a84f"
     },
     "tests/test_freqtrade_202610_upgrade.py": {
       "bytes": 9345,
@@ -275,8 +275,8 @@
       "sha256": "3c10dc01fecf5160f45edb821ff08b219193bf2e5a4df1950507978ba2516923"
     },
     "tests/test_partial_promotion_recovery.py": {
-      "bytes": 10890,
-      "sha256": "13571034ecc7f2ef46e48ad158364b77c51b8ae42ead0596744c0893b5e54792"
+      "bytes": 10920,
+      "sha256": "a6f94dbcc67ed6b9f5619c259538917ea8b0a9c835473736d8df30401e5e4df1"
     },
     "tests/test_private_event_ordering.py": {
       "bytes": 1992,
@@ -287,8 +287,8 @@
       "sha256": "94a4bd800039f09c96da52479c62044884f17c8b3ee7a69f872394938f2afa07"
     },
     "tests/test_protection_plan_durability.py": {
-      "bytes": 13239,
-      "sha256": "c67548872c589c82de85f3a27724363439cc9a84116f493aae03309a55d23892"
+      "bytes": 17244,
+      "sha256": "0a534ffd3067c1d14ba8fe37da62518d579c02c0bc1c944dbc0a97351a981182"
     },
     "tests/test_r18_regressions.py": {
       "bytes": 5424,
@@ -299,8 +299,8 @@
       "sha256": "8f8c6cb46093369ddee592c1f152508623b8de45f009571a4ddc1a18e6487c9f"
     },
     "tests/test_release_deployment.py": {
-      "bytes": 4409,
-      "sha256": "58814b551098ccdf020bc414add6b3d98d3a393b587e2492f1f8801124ae768d"
+      "bytes": 6033,
+      "sha256": "592be5ee69aeab7093b9d986df39bd1fed5c2c37e829f6e3610244e77a949aa9"
     },
     "tests/test_release_evidence.py": {
       "bytes": 1296,
@@ -331,8 +331,8 @@
       "sha256": "f631d858f492a819cad65036dacce11e6339205d909a9ff53f2d957244ae3a1e"
     },
     "tests/test_stake_policy.py": {
-      "bytes": 2171,
-      "sha256": "edb2e1d0a74b6fbe828d7ec448792268dd7dd5e5b6b32b7c87125ed97282c710"
+      "bytes": 2179,
+      "sha256": "e75eae4073efec41f4bd5b77ca132580670ff3b8f6a4cf882bd07b6fecca78c5"
     },
     "tests/test_strategy_contract.py": {
       "bytes": 5227,

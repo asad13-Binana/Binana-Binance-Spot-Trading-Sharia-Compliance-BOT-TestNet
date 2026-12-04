@@ -73,11 +73,11 @@ class Exchange:
 
 class GoodMarket:
     def refresh(self,pair,quote_budget=None):
-        return SimpleNamespace(state='GOOD',flow_status='fresh',sequence_book_status='fresh',taker_buy_ratio_60s='0.70',cvd_quote_60s='1000',best_bid='1.01',to_dict=lambda:{'state':'GOOD'})
+        return SimpleNamespace(current=lambda: True, state='GOOD',flow_status='fresh',sequence_book_status='fresh',taker_buy_ratio_60s='0.70',cvd_quote_60s='1000',best_bid='1.01',to_dict=lambda:{'state':'GOOD'})
 
 def cfg(td, registry):
     return {'binana':{'enabled':True,'environment':'testnet','spot_only':True,'allow_live':False,'single_halal_decision':True,
-        'allocation_usdt':1000,'testnet_epoch_id':'epoch-A','halal_registry_path':str(registry),'state_db_path':str(Path(td)/'ext.sqlite'),
+        'allocation_usdt':1000,'testnet_epoch_id':'fixture-epoch-A','halal_registry_path':str(registry),'state_db_path':str(Path(td)/'ext.sqlite'),
         'market_context_path':str(Path(td)/'context.json'),'liquidity':{},'flow_policy':{'promote_buy_ratio':0.58,'promotion_min_profit_fraction':0.004},
         'pending_base_fee_reserve_fraction':'0.002','defensive_stop_fraction':'0.006','normal_stop_fraction':'0.01',
         'fixed_target_fraction':'0.015','stop_limit_buffer_fraction':'0.0015','estimated_exit_fee_fraction':'0.001','trailing_delta_bips':75},

@@ -9,6 +9,7 @@ import argparse
 import ast
 import hashlib
 import json
+import math
 import os
 from pathlib import Path, PurePosixPath
 import re
@@ -49,9 +50,31 @@ def verify_bundle(root):
     return manifest
 
 
+def read_private_config(path):
+    def unique(pairs):
+        fields = {}
+        for name, value in pairs:
+            if name in fields:
+                raise ValueError("DUPLICATE_CONFIG_KEY")
+            fields[name] = value
+        return fields
+
+    def finite(text):
+        number = float(text)
+        if not math.isfinite(number):
+            raise ValueError("NONFINITE_CONFIG_NUMBER")
+        return number
+
+    return json.loads(path.read_text(encoding="utf-8"), object_pairs_hook=unique,
+                      parse_float=finite, parse_constant=finite)
+
+
 def validate_config(config, environment="testnet"):
     if environment not in {"testnet", "live"}:
         raise ValueError("INVALID_PACKAGE_ENVIRONMENT")
+    if not isinstance(config, dict) or any(not isinstance(config.get(key), dict)
+                                           for key in ("binana", "exchange", "telegram", "api_server")):
+        raise ValueError("OWNER_CONFIG_OBJECT_REQUIRED")
     policy, exchange = config.get("binana", {}), config.get("exchange", {})
     expected = {
         "strategy": "BinanaNfiSpot", "strategy_path": "/freqtrade/binana-strategies",
@@ -61,9 +84,12 @@ def validate_config(config, environment="testnet"):
         "position_adjustment_enable": False,
         "db_url": "sqlite:////freqtrade/shared/freqtrade/binana-owner.sqlite",
     }
-    if any(config.get(key) != value for key, value in expected.items()):
+    if (type(config.get("max_open_trades")) is not int
+            or any(config.get(key) is not value if isinstance(value, bool) else config.get(key) != value
+                   for key, value in expected.items())):
         raise ValueError("STOPPED_OWNER_CONFIG_REQUIRED")
-    if any(policy.get(key) != value for key, value in {
+    if any((policy.get(key) is not value if isinstance(value, bool) else policy.get(key) != value)
+           for key, value in {
         "environment": environment, "enabled": True, "spot_only": True,
         "allow_live": False, "allocation_usdt": 1000, "single_halal_decision": True,
     }.items()):
@@ -89,7 +115,7 @@ def validate_config(config, environment="testnet"):
     if config.get("telegram", {}).get("enabled") is not False:
         raise ValueError("DUPLICATE_TELEGRAM_POLLER")
     api = config.get("api_server", {})
-    if api.get("enabled") is not True or api.get("listen_port") != 8080:
+    if api.get("enabled") is not True or type(api.get("listen_port")) is not int or api["listen_port"] != 8080:
         raise ValueError("OWNER_INTERNAL_API_REQUIRED")
 
     def secrets(value):
@@ -160,7 +186,7 @@ def validate_private_inputs(env_path, environment="testnet"):
     config_dir = paths["BINANA_CONFIG_DIR"]
     if (config_dir / "config.json").is_symlink():
         raise ValueError("PRIVATE_CONFIG_SYMLINK")
-    validate_config(json.loads((config_dir / "config.json").read_text()), environment)
+    validate_config(read_private_config(config_dir / "config.json"), environment)
     verifier = config_dir / "release-authority.ed25519.pub"
     if verifier.is_symlink() or not verifier.is_file() or len(verifier.read_bytes()) != 32:
         raise ValueError("RELEASE_PUBLIC_VERIFIER_REQUIRED")

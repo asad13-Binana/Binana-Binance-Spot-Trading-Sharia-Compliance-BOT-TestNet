@@ -50,6 +50,8 @@ class ProtectionPlan:
     estimated_exit_fee_fraction: Decimal
 
     def ensure_sell_geometry(self) -> None:
+        if not (0 < self.stop_fraction < 1 and 0 < self.target_fraction < 1):
+            raise ProtectionPlanError("target/stop fractions must be in (0,1)")
         if self.estimated_exit_fee_fraction < 0:
             raise ProtectionPlanError("estimated exit fee must not assume a rebate")
         if self.quantity <= 0 or self.reference_price <= 0:
@@ -72,8 +74,6 @@ def provisional_plan(*, intent_id: str, pair: str, quantity: Any, entry_limit: A
                      stop_limit_buffer_fraction: Any, estimated_exit_fee_fraction: Any = "0") -> ProtectionPlan:
     q=D(quantity); entry=D(entry_limit); tick=D(tick_size)
     target=D(target_fraction); stop=D(stop_fraction); buffer=D(stop_limit_buffer_fraction); fee=D(estimated_exit_fee_fraction)
-    if not (Decimal("0") < stop < Decimal("1") and Decimal("0") < target < Decimal("1")):
-        raise ProtectionPlanError("target/stop fractions must be in (0,1)")
     if not (Decimal("0") <= buffer < stop):
         raise ProtectionPlanError("stop-limit buffer must be >=0 and smaller than stop fraction")
     # TP is rounded upward so rounding cannot silently reduce the configured target.
@@ -105,12 +105,13 @@ def fill_adjusted(plan: ProtectionPlan, *, quantity: Any, average_fill: Any, tic
 def saved_fixed_plan(generation, *, intent_id, pair, quantity):
     """Restore the price boundaries actually accepted for this generation."""
     try:
+        quantity = D(quantity)
         row = json.loads(generation['payload_json'])['plan']
         if (row['intent_id'] != intent_id or row['pair'] != pair or row['mode'] != "FIXED_OCO"
-                or positive_integer(row['generation']) != generation['generation']
+                or positive_integer(row['generation']) != positive_integer(generation['generation'])
                 or D(row['quantity']) < quantity):
             raise ProtectionPlanError("saved protection identity or quantity mismatch")
-        fixed = ProtectionPlan(intent_id, pair, generation['generation'], "FIXED_OCO", quantity,
+        fixed = ProtectionPlan(intent_id, pair, positive_integer(row['generation']), "FIXED_OCO", quantity,
             D(row['reference_price']), D(row['tp_price']), D(row['stop_trigger']), D(row['stop_limit']),
             None, D(row['target_fraction']), D(row['stop_fraction']), D(row['estimated_exit_fee_fraction']))
     except (KeyError, TypeError, ValueError) as exc:

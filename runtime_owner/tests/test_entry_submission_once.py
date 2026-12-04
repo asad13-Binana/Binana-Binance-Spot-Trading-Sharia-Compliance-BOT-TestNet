@@ -87,7 +87,7 @@ def coordinator(path, exchange):
     # Commission evidence is a separate admission prerequisite in this fixture.
     manager.entry_commission_reserve = lambda pair: Decimal('.002')
     manager.prepared = {'ADA/USDT': PreparedAdmission('intent', 'ADA/USDT', '3',
-        'NORMAL', SimpleNamespace(), 'registry', Decimal('250'))}
+        'NORMAL', SimpleNamespace(current=lambda: True, covers_buy=lambda price, quantity: True), 'registry', Decimal('250'))}
     return manager
 
 
@@ -104,6 +104,59 @@ class EntrySubmissionOnce(unittest.TestCase):
     @staticmethod
     def submit(manager):
         return manager.submit_entry(pair='ADA/USDT', amount=10, rate=1, enter_tag='3')
+
+    def test_fok_limit_counts_only_executable_asks(self):
+        from freqtrade.binana.market_data import MarketSnapshot
+        from time import time, monotonic
+        from dataclasses import replace
+        prepared = self.manager.prepared['ADA/USDT']
+        snapshot = MarketSnapshot('ADA/USDT', time(), 'GOOD', '99.9', '100', '10',
+            '5000', '5000', '1', '1', '2000000', '.7', '100', 'fresh', 'fixture',
+            valid_until=time()+5, monotonic_deadline=monotonic()+5)
+        snapshot = replace(snapshot, asks=((Decimal(100), Decimal(1)),
+                                          (Decimal('100.01'), Decimal(1)),
+                                          (Decimal('100.02'), Decimal(10))))
+        self.manager.prepared['ADA/USDT'] = replace(prepared, market=snapshot)
+        self.assertTrue(snapshot.covers_buy(Decimal('100.01'), Decimal(2)))
+        self.assertFalse(snapshot.covers_buy(Decimal(100), Decimal('2.5')))
+        with self.assertRaisesRegex(AdmissionRejected, 'FOK_LIMIT_DEPTH_INSUFFICIENT'):
+            self.manager.submit_entry(pair='ADA/USDT', amount=2.5, rate=100, enter_tag='3')
+        self.assertEqual(self.exchange.accepted, [])
+        self.assertEqual(self.manager.store.get_intent('intent')['state'], 'CLOSED_NO_FILL')
+
+    def test_final_price_quote_can_revoke_earlier_fok_liquidity(self):
+        from dataclasses import replace
+        from time import monotonic, time
+        from freqtrade.binana.market_data import MarketSnapshot
+        pair = 'ADA/USDT'
+        admitted = MarketSnapshot(pair, time(), 'GOOD', '.999', '1', '10', '5000',
+            '5000', '1', '1', '2000000', '.7', '100', 'fresh', 'fixture',
+            valid_until=time() + 5, monotonic_deadline=monotonic() + 5,
+            asks=((Decimal(1), Decimal(100)),))
+        quoted = replace(admitted, asks=((Decimal(1), Decimal(1)), (Decimal('1.001'), Decimal(100))))
+        self.manager.prepared[pair] = replace(self.manager.prepared[pair], market=admitted)
+        self.manager.market_data = SimpleNamespace(refresh=lambda *args, **kwargs: quoted)
+        rate, _, _ = self.manager.entry_parameters(pair, 10)
+        with self.assertRaisesRegex(AdmissionRejected, 'FOK_LIMIT_DEPTH_INSUFFICIENT'):
+            self.manager.submit_entry(pair=pair, amount=10, rate=rate, enter_tag='3')
+        self.assertEqual(self.exchange.accepted, [])
+        self.assertEqual(self.manager.store.get_intent('intent')['state'], 'CLOSED_NO_FILL')
+
+    def test_expired_admission_after_preflight_never_sends_order(self):
+        market = self.manager.prepared['ADA/USDT'].market
+        original = self.manager.order_lists.preflight
+        market.current = lambda: market.current_after_read
+        market.current_after_read = True
+        # The callback registered before preflight must observe the later expiry.
+        def expiring(*args, **kwargs):
+            result = original(*args, **kwargs)
+            market.current_after_read = False
+            return result
+        self.manager.order_lists.preflight = expiring
+        with self.assertRaisesRegex(AdmissionRejected, 'ENTRY_PREFLIGHT_REJECTED'):
+            self.submit(self.manager)
+        self.assertEqual(self.exchange.accepted, [])
+        self.assertEqual(self.manager.store.get_intent('intent')['state'], 'CLOSED_NO_FILL')
 
     def test_completed_list_cannot_submit_same_unbound_intent_again(self):
         self.assertEqual(self.submit(self.manager)['status'], 'closed')

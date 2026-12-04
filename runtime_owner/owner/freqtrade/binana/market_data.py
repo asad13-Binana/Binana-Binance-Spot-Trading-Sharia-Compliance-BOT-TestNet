@@ -1,11 +1,12 @@
 """Bounded execution snapshot built before the final entry callback."""
 from __future__ import annotations
 from dataclasses import asdict, dataclass
+from datetime import datetime
 from decimal import Decimal
 import json
 import math
 from pathlib import Path
-from time import time
+from time import monotonic, time
 from typing import Any
 
 
@@ -69,7 +70,25 @@ class MarketSnapshot:
     book_imbalance_20: str | None = None
     slippage_quote_budget: str | None = None
 
-    def to_dict(self): return asdict(self)
+    valid_until: float | None = None
+    monotonic_deadline: float | None = None
+
+    asks: tuple[tuple[Decimal, Decimal], ...] = ()
+
+    def covers_buy(self, limit: Decimal, quantity: Decimal) -> bool:
+        available = sum((size for price, size in self.asks if price <= limit), Decimal(0))
+        return 0 < quantity <= available
+
+    def current(self):
+        return (self.valid_until is not None and self.monotonic_deadline is not None
+                and self.created_ts <= time() <= self.valid_until
+                and monotonic() <= self.monotonic_deadline)
+
+    def to_dict(self):
+        data = asdict(self)
+        data.pop("monotonic_deadline")
+        data.pop("asks")
+        return data
 
 
 class MarketDataService:
@@ -83,16 +102,21 @@ class MarketDataService:
             if d.get('universe_ready') is False:
                 return {},'universe_unavailable'
             row=(d.get('symbols') or {}).get(pair.replace('/','')) or {}
-            age=time()-__import__('datetime').datetime.fromisoformat(d['generated_at'].replace('Z','+00:00')).timestamp()
+            generated = datetime.fromisoformat(d['generated_at'].replace('Z','+00:00')).timestamp()
+            now = time()
+            age = now - generated
             if not math.isfinite(age) or not 0<=age<=float(self.policy.get('max_context_age_seconds',30)):return {},'stale'
             flow=row.get('spot_aggressive_flow') or {}
             if flow.get('status')!='fresh':return row,'stale'
             coverage=float(flow.get('continuous_coverage_seconds',0))
             if not math.isfinite(coverage) or coverage<60:return row,'warming_up'
-            observed=__import__('datetime').datetime.fromisoformat(flow['last_agg_trade_received_at'].replace('Z','+00:00')).timestamp()
-            event_age=time()*1000-float(flow['last_agg_trade_event_time_ms'])
-            if not (0<=time()-observed<=5 and -1000<=event_age<=5000):return row,'stale'
+            observed=datetime.fromisoformat(flow['last_agg_trade_received_at'].replace('Z','+00:00')).timestamp()
+            event_age=now*1000-float(flow['last_agg_trade_event_time_ms'])
+            if not (0<=now-observed<=5 and -1000<=event_age<=5000):return row,'stale'
             row['context_age_ms']=age*1000
+            row['flow_valid_until'] = min(generated + float(self.policy.get('max_context_age_seconds',30)),
+                                          observed + 5, float(flow['last_agg_trade_event_time_ms']) / 1000 + 5)
+            row['context_generated_ts'] = generated
             return row,'fresh'
         except Exception:
             return {},'missing'
@@ -101,6 +125,8 @@ class MarketDataService:
         budget=D(str('250' if quote_budget is None else quote_budget))
         if not budget.is_finite() or budget <= 0:
             raise ValueError('quote_budget must be finite and positive')
+        started = time()
+        clock_start = monotonic()
         ctx,flow_state=self._context(pair)
         if flow_state != 'fresh':
             snap=MarketSnapshot(
@@ -125,14 +151,31 @@ class MarketDataService:
             buy_ok,_,buy_base,buy_slip=_walk(asks,quote_budget=budget)
             exit_ok,_,_,exit_slip=_walk(bids,base_qty=buy_base if buy_ok else budget/best_ask)
             ticker=(self.exchange.get_tickers(symbols=[pair], cached=False).get(pair) or {})
-            qv=ticker.get('quoteVolume') or (ticker.get('info') or {}).get('quoteVolume')
-            qv=D(str(qv)) if qv is not None else None
+            normalized = ticker.get('quoteVolume')
+            raw = (ticker.get('info') or {}).get('quoteVolume')
+            qv = D(str(raw)) if raw is not None else None
             if qv is not None and (not qv.is_finite() or qv < 0):
-                raise ValueError('invalid quote volume')
+                raise ValueError('invalid raw quote volume')
+            if normalized is not None:
+                amount = D(str(normalized))
+                if not amount.is_finite() or amount < 0:
+                    raise ValueError('invalid normalized quote volume')
+                # CCXT normalizes the exchange decimal to a binary float.
+                if qv is not None and qv != amount and float(qv) != float(amount):
+                    raise ValueError('inconsistent quote volume')
+                qv = min(amount, qv) if qv is not None else amount
             flow=ctx.get('spot_aggressive_flow') or {}
             ratio=flow.get('taker_buy_ratio_60s'); cvd=flow.get('cvd_quote_60s')
             depth_context=ctx.get('l2_order_book') or {}
             depth_status='fresh' if (depth_context.get('sequence_verified') is True and depth_context.get('status')=='fresh' and 0<=float(depth_context.get('depth_age_ms',float('inf')))+float(ctx.get('context_age_ms',float('inf')))<=5000) else 'unavailable'
+            deadline = min(started + 5, ctx.get('flow_valid_until', started + 5))
+            if depth_status == 'fresh':
+                generated = ctx.get('context_generated_ts', started - ctx['context_age_ms'] / 1000)
+                depth_deadline = generated + 5 - float(depth_context['depth_age_ms']) / 1000
+                if max(time(), started + monotonic() - clock_start) > depth_deadline:
+                    depth_status = 'unavailable'
+                else:
+                    deadline = min(deadline, depth_deadline)
             imbalance=depth_context.get('imbalance_20_quote')
             hard_spread=D(str(self.policy.get('hard_max_spread_bps',100)))
             hard_depth=D(str(self.policy.get('hard_min_depth_quote',250)))
@@ -148,7 +191,11 @@ class MarketDataService:
             elif qv is None or qv<min_qv: state,reason='DANGEROUS','VOLUME_HARD_LIMIT'
             elif spread<=good_spread and min(bid_depth,ask_depth)>=good_depth and (buy_slip or D('0'))<=good_slip and (exit_slip or D('0'))<=good_slip: state,reason='GOOD','EXECUTION_HEADROOM'
             else: state,reason='ACCEPTABLE','EXECUTION_WITHIN_HARD_LIMITS'
-            snap=MarketSnapshot(pair,time(),state,str(best_bid),str(best_ask),str(spread) if spread is not None else None,str(bid_depth),str(ask_depth),str(buy_slip) if buy_slip is not None else None,str(exit_slip) if exit_slip is not None else None,str(qv) if qv is not None else None,str(ratio) if ratio is not None else None,str(cvd) if cvd is not None else None,flow_state,reason,depth_status,str(imbalance) if imbalance is not None else None,str(budget))
+            snap=MarketSnapshot(pair,started,state,str(best_bid),str(best_ask),str(spread) if spread is not None else None,str(bid_depth),str(ask_depth),str(buy_slip) if buy_slip is not None else None,str(exit_slip) if exit_slip is not None else None,str(qv) if qv is not None else None,str(ratio) if ratio is not None else None,str(cvd) if cvd is not None else None,flow_state,reason,depth_status,str(imbalance) if imbalance is not None else None,str(budget),
+                                deadline, clock_start + (deadline - started), tuple(asks))
+            if not snap.current():
+                snap=MarketSnapshot(pair,started,'UNKNOWN',None,None,None,'0','0',None,None,None,
+                                    None,None,'stale','PAIR_NOT_READY','unavailable',None,str(budget))
         except Exception as exc:
             snap=MarketSnapshot(pair,time(),'UNKNOWN',None,None,None,'0','0',None,None,None,None,None,'missing',f'DATA_UNAVAILABLE:{type(exc).__name__}','unavailable',None,str(budget))
         self.cache[pair]=snap; return snap
@@ -156,6 +203,8 @@ class MarketDataService:
     def get(self,pair: str,max_age_seconds: float=20) -> MarketSnapshot | None:
         s=self.cache.get(pair)
         if s is None:
+            return None
+        if getattr(s, 'valid_until', None) is not None and not s.current():
             return None
         age = time() - s.created_ts
         return s if math.isfinite(age) and 0 <= age <= max_age_seconds else None

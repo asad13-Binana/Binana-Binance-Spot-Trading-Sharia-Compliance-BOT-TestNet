@@ -20,7 +20,7 @@ class StakePolicy(unittest.TestCase):
     def test_fractional_allocation_cannot_pass_exact_contract(self):
         config = {'binana': {'enabled': True, 'environment': 'testnet', 'spot_only': True,
                             'allow_live': False, 'single_halal_decision': True, 'allocation_usdt': 1000.9,
-                            'testnet_epoch_id': 'test'}, 'trading_mode': 'spot', 'stake_currency': 'USDT',
+                            'testnet_epoch_id': 'fixture-test'}, 'trading_mode': 'spot', 'stake_currency': 'USDT',
                   'stake_amount': 250, 'max_open_trades': 4, 'timeframe': '5m',
                   'exchange': {'name': 'binance'}}
         with self.assertRaisesRegex(BinanaConfigError, 'allocation'):

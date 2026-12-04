@@ -404,7 +404,7 @@ class BinanceOrderLists:
         return ListIds(list_id, list_client_id, by_client.get(working_client_id), working_client_id,
                        by_client[tp_client_id], tp_client_id, by_client[sl_client_id], sl_client_id)
 
-    def submit_fixed_otoco(self, plan: ProtectionPlan, *, pending_quantity=None) -> tuple[dict[str, Any], ListIds]:
+    def submit_fixed_otoco(self, plan: ProtectionPlan, *, pending_quantity=None, market_current=None) -> tuple[dict[str, Any], ListIds]:
         plan.ensure_sell_geometry()
         if plan.mode != "FIXED_OCO": raise OrderListError("OTOCO entry requires FIXED_OCO plan")
         self.preflight(plan,pending_quantity=pending_quantity,otoco=True)
@@ -424,6 +424,8 @@ class BinanceOrderLists:
             "pendingBelowPrice":self._format(plan.stop_limit),"pendingBelowStopPrice":self._format(plan.stop_trigger),
             "pendingBelowTimeInForce":"GTC","maxRetriesOnFailure":0,
         }
+        if market_current is not None and not market_current():
+            raise OrderListError("admitted market data expired during preflight")
         try:
             response=self.api.privatePostOrderListOtoco(params)
         except Exception as exc:

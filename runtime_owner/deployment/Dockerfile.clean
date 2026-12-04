@@ -37,6 +37,7 @@ COPY upstream/ /freqtrade/
 COPY owner/freqtrade/ /freqtrade/freqtrade/
 COPY owner/binana-strategies/ /freqtrade/binana-strategies/
 RUN python -m pip install --no-cache-dir --no-deps --no-build-isolation ./ft_client . \
+    && rm -rf /freqtrade/freqtrade.egg-info /freqtrade/ft_client/freqtrade_client.egg-info \
     && python -m pip check \
     && ln -s /usr/local/bin/freqtrade /home/ftuser/.local/bin/freqtrade
 COPY tests/ /freqtrade/binana_tests/

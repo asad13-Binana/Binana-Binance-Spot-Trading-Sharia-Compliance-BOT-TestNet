@@ -17,7 +17,7 @@ class CompletePolicyBinding(unittest.TestCase):
     def test_exchange_and_admission_configuration_changes_invalidate_binding(self):
         config={'exchange':{'name':'binance','binana_testnet':True,'key':'secret',
             'ccxt_config':{'timeout':5000}},'pairlists':[{'method':'StaticPairList'}],
-            'binana':{'testnet_epoch_id':'epoch'},'stake_amount':250}
+            'binana':{'testnet_epoch_id':'fixture-epoch'},'stake_amount':250}
         # The pre-existing config hash omitted exchange configuration entirely.
         with patch.object(release_gate.Path,'read_bytes',return_value=b'code'):
             before=release_gate.runtime_bindings(config)['config_sha256']
@@ -26,7 +26,7 @@ class CompletePolicyBinding(unittest.TestCase):
 
     def test_missing_immutable_deployment_record_cannot_match_certificate(self):
         with patch.object(release_gate.Path,'read_bytes',return_value=b'code'):
-            result=release_gate.runtime_bindings({'binana':{'testnet_epoch_id':'epoch'}})
+            result=release_gate.runtime_bindings({'binana':{'testnet_epoch_id':'fixture-epoch'}})
         self.assertIn('deployment_sha256',result)
         self.assertFalse(result['deployment_sha256'])
 
@@ -69,3 +69,28 @@ class ReleaseReceiptValidation(unittest.TestCase):
                 authority.build_payload(changed,'sha256:'+'a'*64,self.receipts(),now=101)
         status['blockers']=['PRIVATE_USER_STREAM_UNAVAILABLE']
         with self.assertRaises(ValueError):authority.build_payload(status,'sha256:'+'a'*64,self.receipts(),now=101)
+
+class DependencyIdentity(unittest.TestCase):
+    def test_invalid_or_ambiguous_inventory_has_no_binding(self):
+        from types import SimpleNamespace
+        from unittest.mock import Mock
+        def item(name, version="1", record="pkg.py,sha256=x,1"):
+            return SimpleNamespace(metadata={"Name":name}, version=version, read_text=Mock(return_value=record))
+        unreadable = item("valid")
+        unreadable.read_text.side_effect = OSError("unreadable")
+        for records in ([], [item(None)], [item("")], [item("name", "")],
+                        [item("name", record=None)], [item("name", record=" ")], [unreadable],
+                        [item("my-pkg"), item("My_pkg")]):
+            with self.subTest(records=records), patch("importlib.metadata.distributions", return_value=records):
+                self.assertEqual(release_gate.dependency_binding(), "")
+
+    def test_valid_inventory_preserves_issuer_digest(self):
+        from types import SimpleNamespace
+        from hashlib import sha256
+        rows = [("z_pkg", "2", "z.py,hash,1"), ("a", "1", "a.py,hash,1")]
+        expected = sorted((name, version, sha256(record.encode()).hexdigest()) for name, version, record in rows)
+        digest = sha256(json.dumps(expected, separators=(",", ":")).encode()).hexdigest()
+        items = [SimpleNamespace(metadata={"Name":name}, version=version, read_text=lambda key, r=record:r)
+                 for name, version, record in rows]
+        with patch("importlib.metadata.distributions", return_value=items):
+            self.assertEqual(release_gate.dependency_binding(), digest)

@@ -21,8 +21,8 @@
       "size": 1499
     },
     ".github/workflows/ci.yml": {
-      "sha256": "4f97425bfb07221a0338317b5094e4f938c5e27aef35a4213f874418d03bd597",
-      "size": 14085
+      "sha256": "f2eb65ee2507bc6cee232f10b6ab2c6113ccbc9d95bda54db64a877dbfe914d1",
+      "size": 15031
     },
     ".gitignore": {
       "sha256": "4f9fd03b96ad4cad58801e464808e7969aa331801b1cb30ee06f44fde36db136",
@@ -361,16 +361,16 @@
       "size": 1781
     },
     "docs/audit/FILE_REVIEW_LEDGER.csv": {
-      "sha256": "4e894674bd83ef02f7d3e657e9345136962a2d4c123c8da4c801fd4a3181a492",
-      "size": 96263
+      "sha256": "029aaebf84877b583bf5fbcf30b67cc1bc338a89bc01fadc896bfe774c4658bc",
+      "size": 96409
     },
     "docs/audit/FINAL_AUDIT_REPORT.md": {
       "sha256": "47deee6835be69cd54c96c3505e31b6e25265772e16cb520e4128fb4a446aa93",
       "size": 3833
     },
     "docs/audit/FUNCTION_CALLBACK_LEDGER.csv": {
-      "sha256": "85cfc2305d229010efe105a8bc6628a87b02bed67f55e6c0b2b44d2467632246",
-      "size": 629981
+      "sha256": "b60944d1ce7d53797f2b92ee765a5b3d68a308ba9a9f520923c980906ae6b6e8",
+      "size": 635631
     },
     "docs/audit/ISSUE_LEDGER.csv": {
       "sha256": "0c35c066d36aea9960c9feed960d69c0a3eaae1f7ff10fb5280d7e43cfe57771",
@@ -733,8 +733,8 @@
       "size": 483
     },
     "runtime_owner/CANDIDATE_MANIFEST.json": {
-      "sha256": "18122549d9bef40fdd267818dc03f2f956cc325e8432df24196923f1c7cb86bf",
-      "size": 47309
+      "sha256": "3015600782acef3d7a9a81e4fb52e599cebcdc20dd229b42d638ccc9ade792ee",
+      "size": 47311
     },
     "runtime_owner/LICENSE": {
       "sha256": "53927bd0b739d38c87a0a82236fd9b070c2dfff11c0c119be50372005d5047ad",
@@ -989,8 +989,8 @@
       "size": 20524
     },
     "runtime_owner/deployment/Dockerfile.clean": {
-      "sha256": "6717811827bc7c2e524ce4cd4dccac4b30f2bf3dbb1e599e455d40d3f1b07f64",
-      "size": 4448
+      "sha256": "d9637be808b8aefa004d1b784f3f21fb223eaf4861954401446659a9039d75af",
+      "size": 4541
     },
     "runtime_owner/deployment/README.md": {
       "sha256": "55e46fea56c330aeced78cd68eacf0cadb80a9d31fa5745f4c7a982995cd9bf5",
@@ -1041,8 +1041,8 @@
       "size": 3794
     },
     "runtime_owner/deployment/oracle_preflight.py": {
-      "sha256": "eadd39158716aa7e02cc381e9c9093289e754027e0def9fdd3d632bcd2a8f242",
-      "size": 10704
+      "sha256": "d2bfc8c9903f19cba882e675512aa3b8ab7438c3c20fc82a9f92d01fce352786",
+      "size": 11780
     },
     "runtime_owner/deployment/oracle_services.Dockerfile": {
       "sha256": "99a079d610e90344dcbe4d53d943502dceea1026dd32374d681b61ece984b84e",
@@ -1137,8 +1137,8 @@
       "size": 2228
     },
     "runtime_owner/owner/freqtrade/binana/binance_order_lists.py": {
-      "sha256": "6a36104178987dc7c6dcd203762e11114ad0f1c0948bbb8fcd40ec06ba90ea05",
-      "size": 28751
+      "sha256": "9d431449b91abb220d0003a36a783c53cc54fcae9cb06bb373197675b8c42b2c",
+      "size": 28918
     },
     "runtime_owner/owner/freqtrade/binana/cache.py": {
       "sha256": "8a6b889e1fc1eaf3ae30f299aef46da80cee1c07cf17f48771ed07cb15fd94f6",
@@ -1157,8 +1157,8 @@
       "size": 3532
     },
     "runtime_owner/owner/freqtrade/binana/closed_recovery.py": {
-      "sha256": "8c19623902a7b19786e23042cb89279903b34baea6d7f61c43371e2d46ebccce",
-      "size": 9018
+      "sha256": "b4616a2e21081183081706d5f1545eba0df6c61558322e361c3d97bd4743eaed",
+      "size": 9040
     },
     "runtime_owner/owner/freqtrade/binana/confluence.py": {
       "sha256": "2a782a3cf988efbfc1e6f3010760d132eb9ef1594458586917823a828b3a2d1c",
@@ -1173,16 +1173,16 @@
       "size": 9959
     },
     "runtime_owner/owner/freqtrade/binana/environment.py": {
-      "sha256": "c006994c6b6c2c6fe5b4d80577d3da274d41cdd08cf2cc9990b9194d52c82af4",
-      "size": 7924
+      "sha256": "a3e7990250f2eb22353703741bfdbb4f593f54125dd4df47c60a370df6b35fd6",
+      "size": 8296
     },
     "runtime_owner/owner/freqtrade/binana/execution_manager.py": {
-      "sha256": "96ad0ce177457ba4c9842e9ce269a9472e9a57a6a239b66add0fc93fc6b85179",
-      "size": 56077
+      "sha256": "6bc451d563c72dd5e350bd75232e0a9233dc782c8d559732b61a08bb89e8af55",
+      "size": 57556
     },
     "runtime_owner/owner/freqtrade/binana/market_data.py": {
-      "sha256": "c6683b5903b89f5f314c968410ac06c8ae2d512c6b314e3006c1b36fc6b689c0",
-      "size": 8855
+      "sha256": "3387c95cbbdd559f08a9c3118650f1e9c72cbddb9be1260ec0b8ff229e0b0603",
+      "size": 11394
     },
     "runtime_owner/owner/freqtrade/binana/operator_exit.py": {
       "sha256": "a9538005dfd1c17425872a90b86f5fceec374b40ef3a512d3c22e99ad450a3ec",
@@ -1197,8 +1197,8 @@
       "size": 1345
     },
     "runtime_owner/owner/freqtrade/binana/protection_plan.py": {
-      "sha256": "ed215337416f8b6513b173ce28f7276e74ccffc76a179d2755f560d595972dc1",
-      "size": 6892
+      "sha256": "f9dff05b5d51e8e3f7c36a9ba70154ac157dbd6db8034dce0b3d5468d0c571e2",
+      "size": 6944
     },
     "runtime_owner/owner/freqtrade/binana/quality_gate.py": {
       "sha256": "c1143b4f199433218d8ab23e796052f137e6b0ac8592fdd976ba268fa4b1af9b",
@@ -1213,16 +1213,16 @@
       "size": 4159
     },
     "runtime_owner/owner/freqtrade/binana/release_gate.py": {
-      "sha256": "0c1ae8dfe43525ebc6b41268be8dd845e6f2333a8051f077b7ef07acf7f517e9",
-      "size": 5617
+      "sha256": "308de3c9ec31e8f77acb36b190932a292f72ae4a10d307ac871298d0c6bf1923",
+      "size": 6327
     },
     "runtime_owner/owner/freqtrade/binana/retained_inventory.py": {
       "sha256": "1382c19dc8fd436f15932194e62a0c9fbe8aae4a126a80f057d22895a328f766",
       "size": 8360
     },
     "runtime_owner/owner/freqtrade/binana/state_store.py": {
-      "sha256": "ba76bea79ec3c2b16c3740751dbf8f6fddf459685b1454c0de23a480f0273b08",
-      "size": 42419
+      "sha256": "1d730d6c515622e334e2fdba5abff2261acf346428c735b70a1bacb32f5ece5a",
+      "size": 43182
     },
     "runtime_owner/owner/freqtrade/binana/submission_absence.py": {
       "sha256": "ccc3a9431e5c64c3124b0e1f2377d5d87db4368d3736ca0e0423fa6230238526",
@@ -1233,8 +1233,8 @@
       "size": 6854
     },
     "runtime_owner/owner/freqtrade/binana/verified_recovery.py": {
-      "sha256": "59fc5befd6d17502385484cb524cf5192560099198e86915943296b05484c962",
-      "size": 29405
+      "sha256": "e4e95df3856f5ba160d4ec1ad4a349e53ca23180980672bb0e101959b8b19220",
+      "size": 29470
     },
     "runtime_owner/owner/freqtrade/exchange/__init__.py": {
       "sha256": "6025655ffd3f667e643f8c37739ab642b2f1f6be36ddaa87c61bc2f3f955efa0",
@@ -1321,8 +1321,8 @@
       "size": 14551
     },
     "runtime_owner/tests/test_entry_submission_once.py": {
-      "sha256": "c7b348dc1af9fee28db6c2e258215a7ae72dc01a422cb36935ced703331f41a5",
-      "size": 8295
+      "sha256": "68896583104188305983b9e38ae04da3e2f0a76c3783a85dbf287f4fd7155325",
+      "size": 11659
     },
     "runtime_owner/tests/test_exact_commissions.py": {
       "sha256": "47a7d9319dbceabc7f0de3e27c43f9e2e99aeaceec6b80bb8ae9e5af0a990b8c",
@@ -1337,8 +1337,8 @@
       "size": 3137
     },
     "runtime_owner/tests/test_final_contracts.py": {
-      "sha256": "9320200cdcb4cafa19d0aa09aaf8802c37610babe963ef7b5f8cac553f3e1a66",
-      "size": 10787
+      "sha256": "95c006e44e1ac68ed16bdc4a107d089f7ba1a83a504dccc6694d93a92933a84f",
+      "size": 10817
     },
     "runtime_owner/tests/test_freqtrade_202610_upgrade.py": {
       "sha256": "a84ad5a1cd5ed4bb1f1f3e148f82e150ee6aecfad1407633aa2e2136b3fe16e8",
@@ -1393,8 +1393,8 @@
       "size": 2502
     },
     "runtime_owner/tests/test_partial_promotion_recovery.py": {
-      "sha256": "13571034ecc7f2ef46e48ad158364b77c51b8ae42ead0596744c0893b5e54792",
-      "size": 10890
+      "sha256": "a6f94dbcc67ed6b9f5619c259538917ea8b0a9c835473736d8df30401e5e4df1",
+      "size": 10920
     },
     "runtime_owner/tests/test_private_event_ordering.py": {
       "sha256": "66011036eae80e9fb5c5225a4c80bcae359e8eed4bb097328e6215d270414c39",
@@ -1405,8 +1405,8 @@
       "size": 8270
     },
     "runtime_owner/tests/test_protection_plan_durability.py": {
-      "sha256": "c67548872c589c82de85f3a27724363439cc9a84116f493aae03309a55d23892",
-      "size": 13239
+      "sha256": "0a534ffd3067c1d14ba8fe37da62518d579c02c0bc1c944dbc0a97351a981182",
+      "size": 17244
     },
     "runtime_owner/tests/test_r18_regressions.py": {
       "sha256": "b682a2e57914f5e35a5332682b2e27699e14715ab6710476d04c0108b9af2dc3",
@@ -1417,8 +1417,8 @@
       "size": 1532
     },
     "runtime_owner/tests/test_release_deployment.py": {
-      "sha256": "58814b551098ccdf020bc414add6b3d98d3a393b587e2492f1f8801124ae768d",
-      "size": 4409
+      "sha256": "592be5ee69aeab7093b9d986df39bd1fed5c2c37e829f6e3610244e77a949aa9",
+      "size": 6033
     },
     "runtime_owner/tests/test_release_evidence.py": {
       "sha256": "3d5036b81905b41be2bdc7cb27008acd85d945474de4aab583c6ead5403c06e5",
@@ -1449,8 +1449,8 @@
       "size": 2220
     },
     "runtime_owner/tests/test_stake_policy.py": {
-      "sha256": "edb2e1d0a74b6fbe828d7ec448792268dd7dd5e5b6b32b7c87125ed97282c710",
-      "size": 2171
+      "sha256": "e75eae4073efec41f4bd5b77ca132580670ff3b8f6a4cf882bd07b6fecca78c5",
+      "size": 2179
     },
     "runtime_owner/tests/test_strategy_contract.py": {
       "sha256": "d2fd2883991a2c455f631ce6ef0ff4a172b81779779d7da21db5bd8ce982dd02",
@@ -1597,8 +1597,8 @@
       "size": 2321
     },
     "scripts/verify_coverage_ratchet.py": {
-      "sha256": "2ba42d2b8800518ba0bd744d87fdae0be507e8ef4abac1dea4d79a9087d8d643",
-      "size": 1469
+      "sha256": "41658ce821b285f6a1645f48d176892f1574001ee5af0bf6251b81371333559a",
+      "size": 5154
     },
     "scripts/verify_dependency_consistency.py": {
       "sha256": "2c01dd87c27fcb7fa567c6a478b14186f4cd6e483982fa3ac4c1d9dff1e64439",
@@ -2072,6 +2072,10 @@
       "sha256": "71c91b223ae0b012ecf9101327e7df63a829ce10eeb887d737f7d054656ba949",
       "size": 16352
     },
+    "tests/test_coverage_ratchet.py": {
+      "sha256": "835c67c8e84e36d8a65b58d4b98b90e5c79f51f2b09cc0de6b9251772a80f089",
+      "size": 3153
+    },
     "tests/test_dependency_consistency.py": {
       "sha256": "aad057ca58c81a24a63b9dbf0093f1c4e826ced5ed3f52c503a1a53c388dec7d",
       "size": 6280
@@ -2117,8 +2121,8 @@
       "size": 7894
     },
     "tests/test_market_receipt_recovery_boundaries.py": {
-      "sha256": "b921ad2909aa421c00662d8dbdaee71b34332cadc68cec0ac5619b71cd258018",
-      "size": 4935
+      "sha256": "7ff4e56f0f0cb95df7d9c17e808b9b1c93f82fbb5fc50e30a68af42ae9f90795",
+      "size": 7282
     },
     "tests/test_market_recovery_20261007.py": {
       "sha256": "af8b52c8dbb35b491c3c8205f5ba2b65a4ccaab35dbbf2d202049b4bd85ff670",
@@ -2149,8 +2153,8 @@
       "size": 18436
     },
     "tests/test_oracle_package_mode.py": {
-      "sha256": "4e93e8a0af8caa4b362e937f551d2dbbed20e2500da8ff99b33352ef9b647089",
-      "size": 6917
+      "sha256": "802c5abb9ee5d9b4420eb624f3e8533445020dcba079f52c0842b169930a91ea",
+      "size": 9155
     },
     "tests/test_oracle_panel_transport.py": {
       "sha256": "a65717dc643280c930ca6ccf7ecb3a67bf97cdb5290715a7e5d4ed18d55d7c8c",

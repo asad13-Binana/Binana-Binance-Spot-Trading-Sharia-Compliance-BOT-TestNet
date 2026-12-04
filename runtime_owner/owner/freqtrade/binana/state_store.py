@@ -587,6 +587,18 @@ class StateStore:
                         (intent_id,generation,1 if revision is None else revision['revision']+1,
                          canonical,digest,plan_revision_reason or 'initial_plan',now))
 
+    def defer_expired_promotion(self, intent_id: str, following: int) -> None:
+        """Record that this owner abandoned the promotion before sending the cancel."""
+        with self.tx() as connection:
+            for generation, before, after in ((following, 'PROMOTION_INTENT', 'PROMOTION_DEFERRED'),
+                                               (1, 'REPLACING', 'FIXED_ACTIVE')):
+                updated = connection.execute(
+                    "UPDATE protection SET status=?,updated_ts=? "
+                    "WHERE intent_id=? AND generation=? AND status=?",
+                    (after, time(), intent_id, generation, before))
+                if updated.rowcount != 1:
+                    raise ValueError("promotion state changed before deferral")
+
     def update_generation_status(self, intent_id: str, generation: int, status: str, *, payload: dict[str, Any] | None = None) -> None:
         with self.tx() as c:
             if payload is None:
