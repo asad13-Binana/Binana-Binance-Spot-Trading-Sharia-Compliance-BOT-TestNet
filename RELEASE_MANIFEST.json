@@ -21,8 +21,8 @@
       "size": 1499
     },
     ".github/workflows/ci.yml": {
-      "sha256": "5f565a1e615461e3cd006b77094e60868a93c555725a75e931c78b349c844a0e",
-      "size": 14278
+      "sha256": "f2eb65ee2507bc6cee232f10b6ab2c6113ccbc9d95bda54db64a877dbfe914d1",
+      "size": 15031
     },
     ".gitignore": {
       "sha256": "4f9fd03b96ad4cad58801e464808e7969aa331801b1cb30ee06f44fde36db136",
@@ -361,7 +361,7 @@
       "size": 1781
     },
     "docs/audit/FILE_REVIEW_LEDGER.csv": {
-      "sha256": "dbc826a25aa1fafa4f318016abe7a0c611ec52f297f122db86fb67aaa0b712b8",
+      "sha256": "029aaebf84877b583bf5fbcf30b67cc1bc338a89bc01fadc896bfe774c4658bc",
       "size": 96409
     },
     "docs/audit/FINAL_AUDIT_REPORT.md": {
@@ -369,7 +369,7 @@
       "size": 3833
     },
     "docs/audit/FUNCTION_CALLBACK_LEDGER.csv": {
-      "sha256": "3e7564b55191cecfa69c8004ab68059e86f5e29871d68666b104c3458750d549",
+      "sha256": "b60944d1ce7d53797f2b92ee765a5b3d68a308ba9a9f520923c980906ae6b6e8",
       "size": 635631
     },
     "docs/audit/ISSUE_LEDGER.csv": {
@@ -1597,8 +1597,8 @@
       "size": 2321
     },
     "scripts/verify_coverage_ratchet.py": {
-      "sha256": "3a31355eb98093c72b9a7ffdc5f1d64fceb62ef9b8afb8a1247a19032d169736",
-      "size": 5132
+      "sha256": "41658ce821b285f6a1645f48d176892f1574001ee5af0bf6251b81371333559a",
+      "size": 5154
     },
     "scripts/verify_dependency_consistency.py": {
       "sha256": "2c01dd87c27fcb7fa567c6a478b14186f4cd6e483982fa3ac4c1d9dff1e64439",
@@ -2073,8 +2073,8 @@
       "size": 16352
     },
     "tests/test_coverage_ratchet.py": {
-      "sha256": "cc38e44576e681b2b264c947e8f419e4523aaf1162ec3eb8ebd8849507ffadf8",
-      "size": 3095
+      "sha256": "835c67c8e84e36d8a65b58d4b98b90e5c79f51f2b09cc0de6b9251772a80f089",
+      "size": 3153
     },
     "tests/test_dependency_consistency.py": {
       "sha256": "aad057ca58c81a24a63b9dbf0093f1c4e826ced5ed3f52c503a1a53c388dec7d",

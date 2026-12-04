@@ -3680,7 +3680,7 @@ tests/test_coverage_ratchet.py,test_invalid_thresholds_fail,function,top-level-o
 tests/test_coverage_ratchet.py,test_rejects_duplicate_percentage,function,top-level-or-method,38,39,-,test
 tests/test_coverage_ratchet.py,test_valid_boundary,function,top-level-or-method,42,43,-,test
 tests/test_coverage_ratchet.py,test_requires_measured_sources_and_checkout_identity,function,top-level-or-method,47,60,"pytest.mark.parametrize('defect', ['unrelated', 'missing', 'foreign_commit', 'missing_context', 'no_branches'])",test
-tests/test_coverage_ratchet.py,test_multiline_context_binds_to_reported_statement,function,top-level-or-method,62,69,-,test
+tests/test_coverage_ratchet.py,test_multiline_context_binds_to_reported_statement,function,top-level-or-method,62,70,-,test
 tests/test_dependency_consistency.py,DependencyConsistencyTests.test_shipped_direct_pins_match_locked_versions,function,top-level-or-method,20,28,-,test
 tests/test_dependency_consistency.py,DependencyConsistencyTests.run_checker,function,top-level-or-method,30,43,-,test
 tests/test_dependency_consistency.py,DependencyConsistencyTests.test_matching_hash_locked_requirements_pass,function,top-level-or-method,45,47,-,test

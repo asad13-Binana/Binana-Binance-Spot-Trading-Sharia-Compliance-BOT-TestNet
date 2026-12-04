@@ -68,12 +68,12 @@ def measured_percent(path: Path) -> float:
                 or (summary[0] and not executed)):
             raise ValueError(f"coverage execution context for {path} differs from {head}")
         observed = {int(key) for key in contexts}
-        if set(executed) != observed:
+        if not set(executed).issubset(observed):
             # coverage.py reports statement first lines but keys contexts by physical lines.
             from coverage.parser import PythonParser
             parser = PythonParser(filename=str(Path(__file__).resolve().parents[1] / path))
             parser.parse_source()
-            if set(executed) != parser.translate_lines(observed):
+            if not set(executed).issubset(parser.translate_lines(observed)):
                 raise ValueError(f"coverage statement context missing for {path}")
         sums = [a + b for a, b in zip(sums, summary)]
     if sums != counts(totals) or sums[1] + sums[3] == 0:

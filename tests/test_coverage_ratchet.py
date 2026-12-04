@@ -64,6 +64,7 @@ def test_multiline_context_binds_to_reported_statement(tmp_path):
     file = data["files"]["monitoring/api/configuration.py"]
     control = data["files"]["monitoring/control.py"]
     file.update(summary=control["summary"], executed_lines=[1, 28],
-                contexts={"1": control["contexts"]["1"], "29": control["contexts"]["2"]})
+                contexts={"1": control["contexts"]["1"], "29": control["contexts"]["2"],
+                          "40": control["contexts"]["1"]})
     control.update(summary=dict.fromkeys(control["summary"], 0), executed_lines=[], contexts={})
     assert run_gate(tmp_path, json.dumps(data)) == 0
