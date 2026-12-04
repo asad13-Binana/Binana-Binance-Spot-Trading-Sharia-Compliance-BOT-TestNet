@@ -76,7 +76,7 @@ class VerifiedRecovery:
                 continue
             if not any(gen.get(k+"_order_id") for k in ("working","tp","sl")):
                 # These phases are persisted before cancellation and prove no replacement POST.
-                if gen["status"] in {"PROMOTION_INTENT","CANCEL_UNKNOWN","ABORTED_OLD_FILL",
+                if gen["status"] in {"PROMOTION_DEFERRED","PROMOTION_INTENT","CANCEL_UNKNOWN","ABORTED_OLD_FILL",
                                      "FILL_RECONCILIATION_UNKNOWN","RESIDUAL_PLAN_INVALID",
                                      "NOT_NEEDED_POSITION_EXITED"}:
                     continue
@@ -229,7 +229,7 @@ class VerifiedRecovery:
                 payload={"verified_at":time(),"verified_quantity":str(quantity)})
             self.store.set_intent_state(iid,"OPEN")
             self._recovery_clear(iid)
-            if int(gen["generation"])==int(latest["generation"]) and sell_total==0:
+            if (int(gen["generation"])==int(latest["generation"]) or latest["status"]=="PROMOTION_DEFERRED") and sell_total==0:
                 self.maybe_promote(trade,iid,self.store.generation(iid,int(gen["generation"])))
                 submitted=self.store.latest_generation(iid)
                 if (submitted['generation'] > gen['generation']

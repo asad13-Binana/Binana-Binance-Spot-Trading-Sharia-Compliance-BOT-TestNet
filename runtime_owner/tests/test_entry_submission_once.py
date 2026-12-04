@@ -124,6 +124,24 @@ class EntrySubmissionOnce(unittest.TestCase):
         self.assertEqual(self.exchange.accepted, [])
         self.assertEqual(self.manager.store.get_intent('intent')['state'], 'CLOSED_NO_FILL')
 
+    def test_final_price_quote_can_revoke_earlier_fok_liquidity(self):
+        from dataclasses import replace
+        from time import monotonic, time
+        from freqtrade.binana.market_data import MarketSnapshot
+        pair = 'ADA/USDT'
+        admitted = MarketSnapshot(pair, time(), 'GOOD', '.999', '1', '10', '5000',
+            '5000', '1', '1', '2000000', '.7', '100', 'fresh', 'fixture',
+            valid_until=time() + 5, monotonic_deadline=monotonic() + 5,
+            asks=((Decimal(1), Decimal(100)),))
+        quoted = replace(admitted, asks=((Decimal(1), Decimal(1)), (Decimal('1.001'), Decimal(100))))
+        self.manager.prepared[pair] = replace(self.manager.prepared[pair], market=admitted)
+        self.manager.market_data = SimpleNamespace(refresh=lambda *args, **kwargs: quoted)
+        rate, _, _ = self.manager.entry_parameters(pair, 10)
+        with self.assertRaisesRegex(AdmissionRejected, 'FOK_LIMIT_DEPTH_INSUFFICIENT'):
+            self.manager.submit_entry(pair=pair, amount=10, rate=rate, enter_tag='3')
+        self.assertEqual(self.exchange.accepted, [])
+        self.assertEqual(self.manager.store.get_intent('intent')['state'], 'CLOSED_NO_FILL')
+
     def test_expired_admission_after_preflight_never_sends_order(self):
         market = self.manager.prepared['ADA/USDT'].market
         original = self.manager.order_lists.preflight

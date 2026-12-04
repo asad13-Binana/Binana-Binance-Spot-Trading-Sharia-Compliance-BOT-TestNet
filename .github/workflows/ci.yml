@@ -87,8 +87,10 @@ jobs:
           if-no-files-found: error
       - name: Measure every support and monitoring regression with branch coverage
         run: |
-          python -m coverage run --branch --source=services,monitoring --data-file=/tmp/binana-coverage -m pytest -q -p no:cacheprovider tests monitoring/tests
-          python -m coverage json --data-file=/tmp/binana-coverage -o /tmp/binana-coverage.json
+          git diff --exit-code HEAD -- services monitoring
+          python -m coverage run --context="$GITHUB_SHA" --branch --source=services,monitoring --data-file=/tmp/binana-coverage -m pytest -q -p no:cacheprovider tests monitoring/tests
+          python -m coverage json --show-contexts --data-file=/tmp/binana-coverage -o /tmp/binana-coverage.json
+          git diff --exit-code HEAD -- services monitoring
           python scripts/verify_coverage_ratchet.py /tmp/binana-coverage.json --minimum 68 --target 85
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
         with:

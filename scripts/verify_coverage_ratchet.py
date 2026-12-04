@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import json
 import math
+import subprocess
 from pathlib import Path
 
 
@@ -29,6 +30,15 @@ def counts(summary):
     return values
 
 
+def checkout_scope():
+    repo = Path(__file__).resolve().parents[1]
+    head = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=repo, text=True).strip()
+    sources = subprocess.check_output(
+        ["git", "ls-tree", "-rz", "--name-only", head, "--", "services", "monitoring"], cwd=repo,
+    ).decode("utf-8").split("\0")
+    return head, {path for path in sources if path.endswith(".py")}
+
+
 def measured_percent(path: Path) -> float:
     data = json.loads(path.read_text(encoding="utf-8"), object_pairs_hook=unique_fields)
     totals = data.get("totals") if isinstance(data, dict) else None
@@ -38,9 +48,24 @@ def measured_percent(path: Path) -> float:
     files = data.get("files")
     if not isinstance(files, dict) or not files:
         raise ValueError("empty coverage scope")
+    head, expected = checkout_scope()
+    paths = {path.replace("\\", "/") for path in files}
+    if paths != expected or len(paths) != len(files):
+        raise ValueError(f"coverage scope differs from {head}: missing={sorted(expected - paths)}, "
+                         f"unexpected={sorted(paths - expected)}")
+    metadata = data.get("meta")
+    if (not isinstance(metadata, dict) or metadata.get("branch_coverage") is not True
+            or metadata.get("show_contexts") is not True):
+        raise ValueError("branch and execution context evidence required")
     sums = [0, 0, 0, 0]
     for entry in files.values():
         summary = counts(entry.get("summary") if isinstance(entry, dict) else None)
+        executed, contexts = entry.get("executed_lines"), entry.get("contexts")
+        if (not isinstance(executed, list) or not isinstance(contexts, dict)
+                or any(type(line) is not int or str(line) not in contexts for line in executed)
+                or any(labels != [head] for labels in contexts.values())
+                or (summary[0] and not executed)):
+            raise ValueError(f"coverage execution context differs from {head}")
         sums = [a + b for a, b in zip(sums, summary)]
     if sums != counts(totals) or sums[1] + sums[3] == 0:
         raise ValueError("inconsistent or empty coverage totals")
@@ -60,7 +85,7 @@ def main(argv: list[str] | None = None) -> int:
         if not 0 <= args.minimum <= args.target <= 100:
             raise ValueError("invalid minimum or target percentage")
         actual = measured_percent(args.coverage_json)
-    except (OSError, ValueError, json.JSONDecodeError) as exc:
+    except (OSError, ValueError, subprocess.CalledProcessError) as exc:
         print(f"FAIL: coverage evidence is invalid: {exc}")
         return 1
     print(f"coverage={actual:.2f}% non-regression-floor={args.minimum:.2f}% target={args.target:.2f}%")

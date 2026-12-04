@@ -62,6 +62,31 @@ class Promotion(unittest.TestCase):
         trade=SimpleNamespace(id=1,pair='ADA/USDT',amount=10.0,open_rate=1.0)
         return manager,exchange,trade
 
+    def test_expiry_during_durable_writes_preserves_oco_and_allows_later_promotion(self):
+        with TemporaryDirectory() as td:
+            manager, exchange, trade = self.make(td)
+            snap = manager.market_data.refresh(trade.pair)
+            fresh = True
+            snap.current = lambda: fresh
+            write = manager.store.update_generation_status
+            def delayed_write(iid, generation, status, **kwargs):
+                nonlocal fresh
+                write(iid, generation, status, **kwargs)
+                if status == 'REPLACING':
+                    fresh = False
+            with patch.object(manager.market_data, 'refresh', return_value=snap), patch.object(
+                    manager.store, 'update_generation_status', side_effect=delayed_write), patch.object(
+                    exchange._api, 'privateDeleteOrderList') as cancel:
+                manager.maybe_promote(trade, 'intent', manager.store.generation('intent', 1))
+            cancel.assert_not_called()
+            self.assertEqual(manager.store.generation('intent', 1)['status'], 'FIXED_ACTIVE')
+            self.assertEqual(manager.store.generation('intent', 2)['status'], 'PROMOTION_DEFERRED')
+            manager._promotion_last.clear()
+            with patch.object(exchange._api, 'privateDeleteOrderList', side_effect=TimeoutError) as cancel:
+                manager.maybe_promote(trade, 'intent', manager.store.generation('intent', 1))
+            cancel.assert_called_once()
+            self.assertEqual(manager.store.latest_generation('intent')['generation'], 3)
+
     def test_expired_promotion_preflight_retains_original_oco(self):
         with TemporaryDirectory() as td:
             manager, exchange, trade = self.make(td)
