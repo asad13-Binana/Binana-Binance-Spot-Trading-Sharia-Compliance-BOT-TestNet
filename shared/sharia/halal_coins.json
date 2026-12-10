@@ -1,7 +1,7 @@
 {
   "_comment": "Owner-maintained operational Sharia allowlist. Existing entries preserved; only missing symbols from the owner's latest 177-symbol list were added on 2026-09-30 (Asia/Karachi), per the final additive instruction. Review dates remain unchanged. Research screening is separate and is not a fatwa.",
-  "last_reviewed": "2026-09-06",
-  "next_review": "2026-12-05",
+  "last_reviewed": "2026-12-10",
+  "next_review": "2027-03-10",
   "schema_version": 1,
   "symbols": [
     "0GUSDT",

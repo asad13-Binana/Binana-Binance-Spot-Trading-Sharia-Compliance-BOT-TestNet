@@ -34,6 +34,21 @@ class Response(io.BytesIO):
 
 
 class NativeSourceDownloadTests(unittest.TestCase):
+    def test_ncurses_mirror_after_primary_outage(self):
+        name, version, url, _ = next(s for s in downloader.SOURCES if s[0] == 'ncurses')
+        mirror = 'https://mirrors.kernel.org/gnu/ncurses/ncurses-6.6.tar.gz'
+        with tempfile.TemporaryDirectory() as tmp, redirect_stderr(io.StringIO()):
+            root = Path(tmp)
+            with (patch.object(downloader, 'SOURCES', ((name, version, url, DIGEST),)),
+                  patch.object(downloader, 'sleep'),
+                  patch.object(downloader, 'open_source', side_effect=[
+                      *[URLError('timeout')] * downloader.MAX_ATTEMPTS,
+                      Response(PAYLOAD, url=mirror),
+                  ]) as requests):
+                downloader.materialize(root, root / 'manifest.json')
+            self.assertEqual(requests.call_args.args[0].full_url, mirror)
+            self.assertEqual((root / 'ncurses-6.6.tar.gz').read_bytes(), PAYLOAD)
+
     def test_corrupt_primary_reports_observed_bytes_and_uses_the_pinned_fallback(self):
         corrupt = b'upstream error page'
         primary = Response(corrupt, url=PRIMARY + '?temporary-signature=do-not-log')

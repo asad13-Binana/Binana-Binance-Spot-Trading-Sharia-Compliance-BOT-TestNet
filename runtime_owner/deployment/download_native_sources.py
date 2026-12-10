@@ -23,6 +23,10 @@ IO_TIMEOUT = 25
 READ_BUDGET = 60
 ZLIB_URL = 'https://zlib.net/zlib-1.4.tar.gz'
 ZLIB_FALLBACK = 'https://github.com/madler/zlib/releases/download/v1.4/zlib-1.4.tar.gz'
+SOURCE_MIRRORS = {
+    'zlib': ZLIB_FALLBACK,
+    'ncurses': 'https://mirrors.kernel.org/gnu/ncurses/ncurses-6.6.tar.gz',
+}
 ZLIB_SHA256 = '02dd159783677a749c04adbdd02b55b8a2bcc7e054f51b76b549199a916ad584'
 # The publisher's detached .asc and the matching public key for Mark Adler.
 ZLIB_SIGNATURE_SHA256 = 'db39f00c5546358d34521f7c98bb082c3322af123db0ddb53910a57b6439301f'
@@ -198,7 +202,7 @@ def verify_zlib_signature(payload):
 def materialize(destination, manifest_path):
     manifest = []
     for name, version, url, expected in SOURCES:
-        urls = (url, ZLIB_FALLBACK) if name == 'zlib' else (url,)
+        urls = (url, SOURCE_MIRRORS[name]) if name in SOURCE_MIRRORS else (url,)
         payload, receipt = download_checked(name, urls, expected)
         record = dict(name=name, version=version, url=url, sha256=expected)
         if name == 'zlib':

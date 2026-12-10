@@ -361,7 +361,7 @@
       "size": 1781
     },
     "docs/audit/FILE_REVIEW_LEDGER.csv": {
-      "sha256": "029aaebf84877b583bf5fbcf30b67cc1bc338a89bc01fadc896bfe774c4658bc",
+      "sha256": "af1033f917835593ba8c38ea2eb8a18be9c8d0fc90c8a997e87f4ef66828fe4c",
       "size": 96409
     },
     "docs/audit/FINAL_AUDIT_REPORT.md": {
@@ -369,8 +369,8 @@
       "size": 3833
     },
     "docs/audit/FUNCTION_CALLBACK_LEDGER.csv": {
-      "sha256": "b60944d1ce7d53797f2b92ee765a5b3d68a308ba9a9f520923c980906ae6b6e8",
-      "size": 635631
+      "sha256": "0fbbcc9bc586404aeb0b7cd8e425da38fc29bdac1fd4041f2f925e5bbde7061d",
+      "size": 635957
     },
     "docs/audit/ISSUE_LEDGER.csv": {
       "sha256": "0c35c066d36aea9960c9feed960d69c0a3eaae1f7ff10fb5280d7e43cfe57771",
@@ -989,8 +989,8 @@
       "size": 20524
     },
     "runtime_owner/deployment/Dockerfile.clean": {
-      "sha256": "d9637be808b8aefa004d1b784f3f21fb223eaf4861954401446659a9039d75af",
-      "size": 4541
+      "sha256": "c47a1faf2e4c203709a61add043b4e7f180789040faa603496c99fe0f61186ce",
+      "size": 4563
     },
     "runtime_owner/deployment/README.md": {
       "sha256": "55e46fea56c330aeced78cd68eacf0cadb80a9d31fa5745f4c7a982995cd9bf5",
@@ -1005,12 +1005,12 @@
       "size": 2680
     },
     "runtime_owner/deployment/debian-bookworm.sources": {
-      "sha256": "be393f6f76e0131419a39e2781359f96226e44d32e462ee78bc6f65d2077265c",
+      "sha256": "7bb689925fba6ec3f50865e8cfdef3fb4f0a73847e88cec8fd5b6efd038f142f",
       "size": 562
     },
     "runtime_owner/deployment/download_native_sources.py": {
-      "sha256": "93edf41fb0c3389a9dacdc8fd7a2ea87e47e9a6e1bb08555973d01f372402896",
-      "size": 9722
+      "sha256": "8ac5eddc70f4d0c2aa683b9d202a98b56f45d7bc820af6b1819dbf60587f8486",
+      "size": 9861
     },
     "runtime_owner/deployment/local-images-20261007.json": {
       "sha256": "c76f88ba34e9cbc123a65d79fa5ec7a3c7bcc7390a09f97eccce50b9710821a5",
@@ -1045,8 +1045,8 @@
       "size": 11780
     },
     "runtime_owner/deployment/oracle_services.Dockerfile": {
-      "sha256": "99a079d610e90344dcbe4d53d943502dceea1026dd32374d681b61ece984b84e",
-      "size": 3876
+      "sha256": "535371e63aafe7e2e981c727120399fadd976932b53105ab70d54c5a0293a890",
+      "size": 3898
     },
     "runtime_owner/deployment/oracle_validate_support.py": {
       "sha256": "890c1d1dcd402ec99a112dde9d6c0771bbb38d04b97bc49cafaeac1e578e3d82",
@@ -1069,7 +1069,7 @@
       "size": 817
     },
     "runtime_owner/deployment/requirements.owner.lock": {
-      "sha256": "3977da39e6fa7f1a1b3919392c21595288e4bce00e1be8e0745f2fc18e9566bd",
+      "sha256": "f10af2990dd778aa172c810433b9b2afad9ebb650317f0a9bee8f177607d8f60",
       "size": 206911
     },
     "runtime_owner/deployment/retained-owner-base.json": {
@@ -1077,16 +1077,16 @@
       "size": 180
     },
     "runtime_owner/deployment/stage_runtime.py": {
-      "sha256": "0000f0b8d75b5f034ed4e74e4cf8228f90df582a7c40e0a26d1c9a0bcde8d4e6",
-      "size": 1682
+      "sha256": "a7d97b01db53aaded853d08896a95fb5171abdeef8f7268b37ed0beae9ddeaf0",
+      "size": 1818
     },
     "runtime_owner/deployment/validate_image.py": {
       "sha256": "a7d7fcad5348b853c3144d9f9ab00f6d805844254ce752848fd55eb31d17633c",
       "size": 3840
     },
     "runtime_owner/deployment/validate_runtime_security.py": {
-      "sha256": "2b37fd540b3a3a56563349c3a9b94f90f045cf6c3261c40d4b0a9d16e21d9f1d",
-      "size": 5270
+      "sha256": "0a26bc1e1101195f623e6b7afacf9f4d08167d91d074d83fcfede037c4fea6e3",
+      "size": 6293
     },
     "runtime_owner/deployment/verify_local_images.py": {
       "sha256": "81f2ffa668f61b5028f6653cffea64083dc26ae84f23412170f967194560593d",
@@ -1665,7 +1665,7 @@
       "size": 1200
     },
     "services/common/owner_source_integrity.py": {
-      "sha256": "d4d3b45d3980b609e5cf717190eb1bd420ccf9d8c46dd706dd4055fb40512713",
+      "sha256": "6042558eeb6ddd0b49a0f454cfba472053abc70db0ea57090164403da1817714",
       "size": 3178
     },
     "services/common/paths.py": {
@@ -1933,7 +1933,7 @@
       "size": 1
     },
     "shared/sharia/halal_coins.json": {
-      "sha256": "e37edb914877fbd51742a858805f066d35674c267cc1d79ead2c637d7202da16",
+      "sha256": "d3c47870a8ce134b10b2f3fe3fbc14263ec35c8c93a081d0f53e53788e54838a",
       "size": 6304
     },
     "shared/sharia/sharia_status.json": {
@@ -2129,15 +2129,15 @@
       "size": 4515
     },
     "tests/test_native_source_download.py": {
-      "sha256": "0bd1af3dde497e4436a5cab4bcdcf51492f979138ac3cb6aeb6cc2cfad0ea0f5",
-      "size": 10517
+      "sha256": "d3ef95b76b2cbec2c9a5341a206424d8410e86ee461a4826138ca4c35594764b",
+      "size": 11450
     },
     "tests/test_oracle_capacity_contract.py": {
       "sha256": "116910d52d0ef84c6e2efd62b4d098e9d6a568ea7d42d665716c24baa3fa8ffa",
       "size": 799
     },
     "tests/test_oracle_hardening_v2.py": {
-      "sha256": "38597eaa9a1e21a7e937cc0aa678b7f3bf51f1248279af379abab75c371d14a8",
+      "sha256": "d917a15797b320090e7d156d329fc986f64ca91227bd802536be27883e5b8a8c",
       "size": 12328
     },
     "tests/test_oracle_host_loss_resilience.py": {
@@ -2398,7 +2398,7 @@
       "services/universe_service/snapshot_store.py": "70b2cc407a014c069fa902d90da955b2b62a33407a370269b46fe33672a6b264",
       "services/universe_service/validate_sharia.py": "3f512488ecc53f4f259883907843da5218881af3bd579e9dd543c1a486fd8219",
       "shared/sharia/HALAL_CRYPTO_SPOT_SCREENING_V19_3_PRODUCTION.json": "418e7280f0b6a5f4cd9ba3887b8be3099f5fcc4b18bfca66808749720a4dd355",
-      "shared/sharia/halal_coins.json": "e37edb914877fbd51742a858805f066d35674c267cc1d79ead2c637d7202da16",
+      "shared/sharia/halal_coins.json": "d3c47870a8ce134b10b2f3fe3fbc14263ec35c8c93a081d0f53e53788e54838a",
       "shared/sharia/sharia_status.json": "e0d7b34b8411a7829a38618971708da9bda470244fc421fbdebecdae9ff10939"
     }
   },
