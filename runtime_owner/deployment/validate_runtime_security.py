@@ -15,6 +15,22 @@ from pathlib import Path
 
 
 class RuntimeSecurityTests(unittest.TestCase):
+    def test_loaded_glibc_and_loader_match_patched_debian_package(self):
+        record = Path('/var/lib/dpkg/status.d/libc6')
+        self.assertIn('Version: 2.36-9+deb12u15', record.read_text().splitlines())
+        checksums = {}
+        for line in record.with_suffix('.md5sums').read_text().splitlines():
+            digest, relative = line.split(None, 1)
+            checksums[Path('/') / relative] = digest
+        mapped = {Path(fields[5]) for line in Path('/proc/self/maps').read_text().splitlines()
+                  if len(fields := line.split(maxsplit=5)) == 6}
+        libraries = {p for p in mapped if p.name == 'libc.so.6' or p.name.startswith('ld-linux-')}
+        self.assertEqual(len(libraries), 2)
+        for library in libraries:
+            matches = [digest for path, digest in checksums.items()
+                       if path.name == library.name and path.resolve() == library.resolve()]
+            self.assertEqual(matches, [hashlib.md5(library.read_bytes(), usedforsecurity=False).hexdigest()])
+
     def test_patched_sqlite_preserves_fts_and_transaction_recovery(self):
         self.assertGreaterEqual(sqlite3.sqlite_version_info, (3, 54, 1))
         with tempfile.TemporaryDirectory() as directory:

@@ -1187,10 +1187,11 @@ runtime_owner/deployment/validate_image.py,test_ids,function,top-level-or-method
 runtime_owner/deployment/validate_image.py,require_tests,function,top-level-or-method,21,29,-,other
 runtime_owner/deployment/validate_image.py,configure_test_environment,function,top-level-or-method,32,54,-,other
 runtime_owner/deployment/validate_image.py,main,function,top-level-or-method,57,84,-,other
-runtime_owner/deployment/validate_runtime_security.py,RuntimeSecurityTests.test_patched_sqlite_preserves_fts_and_transaction_recovery,function,top-level-or-method,18,40,-,other
-runtime_owner/deployment/validate_runtime_security.py,RuntimeSecurityTests.test_python_native_dependencies_and_certificate_store,function,top-level-or-method,42,60,-,other
-runtime_owner/deployment/validate_runtime_security.py,RuntimeSecurityTests.test_installers_shells_and_admin_programs_are_absent,function,top-level-or-method,62,69,-,other
-runtime_owner/deployment/validate_runtime_security.py,RuntimeSecurityTests.test_native_source_and_binary_provenance,function,top-level-or-method,71,94,-,other
+runtime_owner/deployment/validate_runtime_security.py,RuntimeSecurityTests.test_loaded_glibc_and_loader_match_patched_debian_package,function,top-level-or-method,18,32,-,other
+runtime_owner/deployment/validate_runtime_security.py,RuntimeSecurityTests.test_patched_sqlite_preserves_fts_and_transaction_recovery,function,top-level-or-method,34,56,-,other
+runtime_owner/deployment/validate_runtime_security.py,RuntimeSecurityTests.test_python_native_dependencies_and_certificate_store,function,top-level-or-method,58,76,-,other
+runtime_owner/deployment/validate_runtime_security.py,RuntimeSecurityTests.test_installers_shells_and_admin_programs_are_absent,function,top-level-or-method,78,85,-,other
+runtime_owner/deployment/validate_runtime_security.py,RuntimeSecurityTests.test_native_source_and_binary_provenance,function,top-level-or-method,87,110,-,other
 runtime_owner/deployment/verify_local_images.py,verify,function,top-level-or-method,9,31,-,other
 runtime_owner/deployment/verify_local_images.py,main,function,top-level-or-method,34,44,-,other
 runtime_owner/market_context_repair/analytics.py,_decimal,function,top-level-or-method,24,33,-,other
