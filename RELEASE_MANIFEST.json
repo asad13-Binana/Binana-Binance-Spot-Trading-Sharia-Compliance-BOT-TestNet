@@ -361,7 +361,7 @@
       "size": 1781
     },
     "docs/audit/FILE_REVIEW_LEDGER.csv": {
-      "sha256": "541ecbc4aab0b52be81ea5699211da25274c67b013b9cbb88cf9420def71b405",
+      "sha256": "c95882f474c3ac2773ae11fb5afddab66a99079b36fa872b7826410d995d15c5",
       "size": 96409
     },
     "docs/audit/FINAL_AUDIT_REPORT.md": {
@@ -1069,7 +1069,7 @@
       "size": 817
     },
     "runtime_owner/deployment/requirements.owner.lock": {
-      "sha256": "3977da39e6fa7f1a1b3919392c21595288e4bce00e1be8e0745f2fc18e9566bd",
+      "sha256": "f10af2990dd778aa172c810433b9b2afad9ebb650317f0a9bee8f177607d8f60",
       "size": 206911
     },
     "runtime_owner/deployment/retained-owner-base.json": {
@@ -1665,7 +1665,7 @@
       "size": 1200
     },
     "services/common/owner_source_integrity.py": {
-      "sha256": "d4d3b45d3980b609e5cf717190eb1bd420ccf9d8c46dd706dd4055fb40512713",
+      "sha256": "6042558eeb6ddd0b49a0f454cfba472053abc70db0ea57090164403da1817714",
       "size": 3178
     },
     "services/common/paths.py": {
@@ -1933,7 +1933,7 @@
       "size": 1
     },
     "shared/sharia/halal_coins.json": {
-      "sha256": "e37edb914877fbd51742a858805f066d35674c267cc1d79ead2c637d7202da16",
+      "sha256": "d3c47870a8ce134b10b2f3fe3fbc14263ec35c8c93a081d0f53e53788e54838a",
       "size": 6304
     },
     "shared/sharia/sharia_status.json": {
@@ -2398,7 +2398,7 @@
       "services/universe_service/snapshot_store.py": "70b2cc407a014c069fa902d90da955b2b62a33407a370269b46fe33672a6b264",
       "services/universe_service/validate_sharia.py": "3f512488ecc53f4f259883907843da5218881af3bd579e9dd543c1a486fd8219",
       "shared/sharia/HALAL_CRYPTO_SPOT_SCREENING_V19_3_PRODUCTION.json": "418e7280f0b6a5f4cd9ba3887b8be3099f5fcc4b18bfca66808749720a4dd355",
-      "shared/sharia/halal_coins.json": "e37edb914877fbd51742a858805f066d35674c267cc1d79ead2c637d7202da16",
+      "shared/sharia/halal_coins.json": "d3c47870a8ce134b10b2f3fe3fbc14263ec35c8c93a081d0f53e53788e54838a",
       "shared/sharia/sharia_status.json": "e0d7b34b8411a7829a38618971708da9bda470244fc421fbdebecdae9ff10939"
     }
   },
